@@ -5,6 +5,7 @@ package com.officialmelock.sunglasses.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.KeystoreCrypto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,7 +54,7 @@ class SecureNotesRepository(context: Context) {
         content: String,
         category: String = DEFAULT_CATEGORY
     ): SecureNote {
-        val cleanTitle = title.trim().ifBlank { "Geheime Notiz" }
+        val cleanTitle = title.trim().ifBlank { trNonCompose("Geheime Notiz", "Secret Note") }
         val cleanCategory = category.trim().ifBlank { DEFAULT_CATEGORY }
         val now = System.currentTimeMillis()
         synchronized(lock) {
@@ -124,7 +125,7 @@ class SecureNotesRepository(context: Context) {
                 list.add(
                     SecureNote(
                         id = id,
-                        title = obj.optString("title", "Notiz"),
+                        title = obj.optString("title", trNonCompose("Notiz", "Note")),
                         content = obj.optString("content", ""),
                         category = obj.optString("category", DEFAULT_CATEGORY).ifBlank { DEFAULT_CATEGORY },
                         updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())

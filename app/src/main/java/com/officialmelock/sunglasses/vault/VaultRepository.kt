@@ -11,6 +11,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.KeystoreCrypto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -116,7 +117,9 @@ class VaultRepository(context: Context) {
             val displayName = queryDisplayName(uri)
 
             val inputStream = resolver.openInputStream(uri)
-                ?: return Result.failure(IllegalStateException("Datei konnte nicht geöffnet werden."))
+                ?: return Result.failure(
+                    IllegalStateException(trNonCompose("Datei konnte nicht geöffnet werden.", "File could not be opened."))
+                )
 
             inputStream.use { stream ->
                 saveEncryptedStream(
@@ -124,7 +127,7 @@ class VaultRepository(context: Context) {
                     displayName = displayName,
                     mediaType = mediaType,
                     mimeType = mimeType,
-                    sourceLabel = "Vom Gerät importiert",
+                    sourceLabel = trNonCompose("Vom Gerät importiert", "Imported from device"),
                     folder = folder
                 )
             }
@@ -161,13 +164,17 @@ class VaultRepository(context: Context) {
             )
             if (plainSize <= 0L) {
                 VaultStreamCrypto.secureDelete(blobFile)
-                return Result.failure(IllegalStateException("Leere Datei kann nicht im Vault gespeichert werden."))
+                return Result.failure(
+                    IllegalStateException(trNonCompose("Leere Datei kann nicht im Vault gespeichert werden.", "Cannot save empty file in Vault."))
+                )
             }
 
             // Automatic Malware & Polyglot Binary Scan on every video BEFORE admitting it into the Vault!
-            var scanSummary = "AES-256-GCM geschützt"
+            var scanSummary = trNonCompose("AES-256-GCM geschützt", "AES-256-GCM protected")
             if (mediaType == VaultMediaType.VIDEO) {
-                onStatusMessage?.invoke("Scanne Video auf versteckte Schadsoftware & Polyglots...")
+                onStatusMessage?.invoke(
+                    trNonCompose("Scanne Video auf versteckte Schadsoftware & Polyglots...", "Scanning video for hidden malware & polyglots...")
+                )
                 val scanReport = VideoMalwareScanner.scanEncryptedVaultVideo(blobFile, dek)
                 if (scanReport.verdict == VideoScanVerdict.THREAT_BLOCKED) {
                     VaultStreamCrypto.secureDelete(blobFile)
@@ -182,7 +189,7 @@ class VaultRepository(context: Context) {
             }
 
             // Generate encrypted thumbnail + read video duration directly from encrypted blob (zero plaintext on disk!)
-            onStatusMessage?.invoke("Erstelle verschlüsselte Vorschau...")
+            onStatusMessage?.invoke(trNonCompose("Erstelle verschlüsselte Vorschau...", "Generating encrypted thumbnail..."))
             val durationMs = generateEncryptedThumbnailAndDuration(
                 blobFile = blobFile,
                 thumbFile = thumbFile,
@@ -419,13 +426,15 @@ class VaultRepository(context: Context) {
      */
     fun cleanVaultImageMetadata(itemId: String): Result<Unit> {
         val existingRecord = synchronized(lock) { records.firstOrNull { it.item.id == itemId } }
-            ?: return Result.failure(IllegalArgumentException("Datei nicht im Vault gefunden."))
+            ?: return Result.failure(IllegalArgumentException(trNonCompose("Datei nicht im Vault gefunden.", "File not found in Vault.")))
         if (existingRecord.item.mediaType != VaultMediaType.IMAGE) {
-            return Result.failure(IllegalArgumentException("Nur Bilder können von EXIF-Daten bereinigt werden."))
+            return Result.failure(
+                IllegalArgumentException(trNonCompose("Nur Bilder können von EXIF-Daten bereinigt werden.", "Only images can be scrubbed of EXIF metadata."))
+            )
         }
 
         val oldDek = unwrapDekForItem(itemId)
-            ?: return Result.failure(IllegalStateException("Schlüssel konnte nicht entsperrt werden."))
+            ?: return Result.failure(IllegalStateException(trNonCompose("Schlüssel konnte nicht entsperrt werden.", "Key could not be unlocked.")))
         val blobFile = getBlobFile(itemId)
         val thumbFile = getThumbFile(itemId)
 
@@ -433,7 +442,7 @@ class VaultRepository(context: Context) {
             val plain = VaultStreamCrypto.decryptAllToBytes(blobFile, oldDek)
             try {
                 ExifMetadataCleaner.stripAllMetadata(plain)
-                    ?: return Result.failure(IllegalStateException("Bild konnte nicht neu kodiert werden."))
+                    ?: return Result.failure(IllegalStateException(trNonCompose("Bild konnte nicht neu kodiert werden.", "Image could not be re-encoded.")))
             } finally {
                 plain.fill(0)
             }
@@ -455,7 +464,10 @@ class VaultRepository(context: Context) {
                         item = rec.item.copy(
                             sizeBytes = newSize,
                             mimeType = "image/jpeg",
-                            securityScanSummary = "✓ EXIF, GPS & Kameradaten restlos entfernt"
+                            securityScanSummary = trNonCompose(
+                                "✓ EXIF, GPS & Kameradaten restlos entfernt",
+                                "✓ EXIF, GPS & camera metadata completely removed"
+                            )
                         ),
                         wrappedDek = wrappedNewDek
                     )
@@ -477,15 +489,15 @@ class VaultRepository(context: Context) {
      */
     fun createSanitizedShareCopy(itemId: String): Result<File> {
         val item = _items.value.firstOrNull { it.id == itemId }
-            ?: return Result.failure(IllegalArgumentException("Bild nicht gefunden."))
+            ?: return Result.failure(IllegalArgumentException(trNonCompose("Bild nicht gefunden.", "Image not found.")))
         val dek = unwrapDekForItem(itemId)
-            ?: return Result.failure(IllegalStateException("Schlüssel nicht verfügbar."))
+            ?: return Result.failure(IllegalStateException(trNonCompose("Schlüssel nicht verfügbar.", "Key unavailable.")))
         val blobFile = getBlobFile(itemId)
         return try {
             val plain = VaultStreamCrypto.decryptAllToBytes(blobFile, dek)
             val clean = try {
                 ExifMetadataCleaner.stripAllMetadata(plain)
-                    ?: return Result.failure(IllegalStateException("Bild konnte nicht bereinigt werden."))
+                    ?: return Result.failure(IllegalStateException(trNonCompose("Bild konnte nicht bereinigt werden.", "Image could not be scrubbed.")))
             } finally {
                 plain.fill(0)
             }

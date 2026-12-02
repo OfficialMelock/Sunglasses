@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Restore
@@ -83,6 +84,11 @@ import com.officialmelock.sunglasses.BuildConfig
 import com.officialmelock.sunglasses.browser.SearchEngine
 import com.officialmelock.sunglasses.data.BookmarkRepository
 import com.officialmelock.sunglasses.data.SecureNotesRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trFolder
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.AuthManager
 import com.officialmelock.sunglasses.security.IntruderAlertStore
 import com.officialmelock.sunglasses.security.PanicSwitchManager
@@ -129,6 +135,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lang = LocalAppLang.current
     val settings by securityPreferences.settings.collectAsState()
     val silentEmailConfig by silentEmailConfigStore.config.collectAsState()
 
@@ -152,10 +159,15 @@ fun SettingsScreen(
         SystemDialogGuard.clear()
         if (granted) {
             securityPreferences.update { it.copy(intruderSelfieEnabled = true) }
-            onShowMessage("Einbrecher-Selfie aktiviert!")
+            onShowMessage(trNonCompose("Einbrecher-Selfie aktiviert!", "Intruder Selfie enabled!"))
         } else {
             securityPreferences.update { it.copy(intruderSelfieEnabled = false) }
-            onShowMessage("Kamera-Berechtigung erforderlich für Einbrecher-Selfie.")
+            onShowMessage(
+                trNonCompose(
+                    "Kamera-Berechtigung erforderlich für Einbrecher-Selfie.",
+                    "Camera permission required for Intruder Selfie."
+                )
+            )
         }
     }
 
@@ -166,7 +178,10 @@ fun SettingsScreen(
         val pw = pendingExportPassword
         pendingExportPassword = null
         if (uri == null || pw.isNullOrEmpty() || isDecoyMode) return@rememberLauncherForActivityResult
-        backupBusyText = "Starte verschlüsselten Export (.sgbackup)..."
+        backupBusyText = trNonCompose(
+            "Starte verschlüsselten Export (.sgbackup)...",
+            "Starting encrypted export (.sgbackup)..."
+        )
         scope.launch {
             val res = withContext(Dispatchers.IO) {
                 VaultBackupManager.exportEncryptedBackup(
@@ -182,10 +197,18 @@ fun SettingsScreen(
             backupBusyText = null
             res.onSuccess { rep ->
                 onShowMessage(
-                    "Backup gespeichert: ${rep.vaultCount} Vault-Dateien, ${rep.bookmarkCount} Links & ${rep.noteCount} Notizen."
+                    trNonCompose(
+                        "Backup gespeichert: ${rep.vaultCount} Vault-Dateien, ${rep.bookmarkCount} Links & ${rep.noteCount} Notizen.",
+                        "Backup saved: ${rep.vaultCount} vault files, ${rep.bookmarkCount} links & ${rep.noteCount} notes."
+                    )
                 )
             }.onFailure { err ->
-                onShowMessage(err.message ?: "Backup-Export fehlgeschlagen.")
+                onShowMessage(
+                    err.message ?: trNonCompose(
+                        "Backup-Export fehlgeschlagen.",
+                        "Backup export failed."
+                    )
+                )
             }
         }
     }
@@ -215,13 +238,16 @@ fun SettingsScreen(
             ) {
                 Column {
                     Text(
-                        text = "Einstellungen",
+                        text = tr("Einstellungen", "Settings"),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Sicherheit, Schnellwechsel & Privatsphäre",
+                        text = tr(
+                            "Sicherheit, Sprache, Schnellwechsel & Privatsphäre",
+                            "Security, Language, Quick-Switch & Privacy"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = CyberCyan
                     )
@@ -237,7 +263,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FlashOn,
-                        contentDescription = "Sofort-Wechsel",
+                        contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -252,8 +278,80 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Section 0: Language / Sprache selector
+            SettingsSectionCard(title = tr("Sprache / Language", "Language / Sprache")) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = null,
+                        tint = CyberCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    val resolvedName = if (lang == AppI18n.LANG_DE) "Deutsch" else "English"
+                    Text(
+                        text = if (settings.appLanguage == AppI18n.PREF_AUTO) {
+                            tr(
+                                "Automatisch erkannt: $resolvedName",
+                                "Auto-detected from device: $resolvedName"
+                            )
+                        } else {
+                            tr("Aktive Sprache: $resolvedName", "Active language: $resolvedName")
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val languageOptions = listOf(
+                        AppI18n.PREF_AUTO to tr("Auto (System)", "Auto (System)"),
+                        AppI18n.LANG_DE to "Deutsch",
+                        AppI18n.LANG_EN to "English"
+                    )
+                    languageOptions.forEach { (prefKey, label) ->
+                        val selected = settings.appLanguage == prefKey
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) CyberCyan.copy(alpha = 0.16f) else ObsidianSurface)
+                                .border(
+                                    1.dp,
+                                    if (selected) CyberCyan else ObsidianBorder,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
+                                    securityPreferences.update { it.copy(appLanguage = prefKey) }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) CyberCyan else TextPrimary,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
             // Section 1: Instant Quick-Switch (Panic Escape)
-            SettingsSectionCard(title = "Sofort-Wechsel (App-Tarnung)") {
+            SettingsSectionCard(title = tr("Sofort-Wechsel (App-Tarnung)", "Instant Quick-Switch (Disguise)")) {
+                val localizedSwitchLabel = remember(settings.quickSwitchPackage, settings.quickSwitchLabel, lang) {
+                    PanicSwitchManager.localizedTargetLabel(
+                        settings.quickSwitchPackage,
+                        settings.quickSwitchLabel
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -277,20 +375,20 @@ fun SettingsScreen(
                         )
                         Column {
                             Text(
-                                text = "Ziel-App für Sofort-Wechsel",
+                                text = tr("Ziel-App für Sofort-Wechsel", "Quick-Switch Target App"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = settings.quickSwitchLabel,
+                                text = localizedSwitchLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = CyberCyan
                             )
                         }
                     }
                     Text(
-                        text = "Ändern",
+                        text = tr("Ändern", "Change"),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary,
                         fontWeight = FontWeight.SemiBold
@@ -298,8 +396,14 @@ fun SettingsScreen(
                 }
 
                 SettingSwitchRow(
-                    title = "Display aus (Timeout / Power-Taste) = Blitz-Wechsel",
-                    subtitle = "Schließt & versteckt Sunglasses automatisch, sobald der Bildschirm ausgeht – beim Wiedereinschalten nicht mehr sichtbar",
+                    title = tr(
+                        "Display aus (Timeout / Power-Taste) = Blitz-Wechsel",
+                        "Screen Off (Timeout / Power Key) = Instant Escape"
+                    ),
+                    subtitle = tr(
+                        "Schließt & versteckt Sunglasses automatisch, sobald der Bildschirm ausgeht – beim Wiedereinschalten nicht mehr sichtbar",
+                        "Automatically locks & hides Sunglasses as soon as the screen turns off – gone when unlocked again"
+                    ),
                     checked = settings.panicSwitchOnScreenOff,
                     onCheckedChange = { enabled ->
                         securityPreferences.update { it.copy(panicSwitchOnScreenOff = enabled) }
@@ -307,8 +411,14 @@ fun SettingsScreen(
                 )
 
                 SettingSwitchRow(
-                    title = "Handy umdrehen = Sofort-Wechsel (Flip-to-Escape)",
-                    subtitle = "Display nach unten umdrehen sperrt Sunglasses sofort & startet deine Ziel-App",
+                    title = tr(
+                        "Handy umdrehen = Sofort-Wechsel (Flip-to-Escape)",
+                        "Flip Phone Face-Down = Quick-Switch (Flip-to-Escape)"
+                    ),
+                    subtitle = tr(
+                        "Display nach unten umdrehen sperrt Sunglasses sofort & startet deine Ziel-App",
+                        "Flipping the phone face-down immediately locks Sunglasses & opens your target app"
+                    ),
                     checked = settings.flipToEscapeEnabled,
                     onCheckedChange = { enabled ->
                         securityPreferences.update { it.copy(flipToEscapeEnabled = enabled) }
@@ -316,8 +426,14 @@ fun SettingsScreen(
                 )
 
                 SettingSwitchRow(
-                    title = "Fester Schnellwechsel-Button (WEG)",
-                    subtitle = "Immer fest verankert & blind erreichbar am rechten Rand über allen Ansichten",
+                    title = tr(
+                        "Fester Schnellwechsel-Button (WEG)",
+                        "Docked Quick-Escape Button (EXIT)"
+                    ),
+                    subtitle = tr(
+                        "Immer fest verankert & blind erreichbar am rechten Rand über allen Ansichten",
+                        "Always anchored on the right edge across all screens for instant blind tap"
+                    ),
                     checked = settings.floatingPanicButtonEnabled,
                     onCheckedChange = { enabled ->
                         securityPreferences.update { it.copy(floatingPanicButtonEnabled = enabled) }
@@ -335,15 +451,18 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Default.FlashOn, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Sofort-Wechsel jetzt testen", fontWeight = FontWeight.Bold)
+                    Text(tr("Sofort-Wechsel jetzt testen", "Test Quick-Switch Now"), fontWeight = FontWeight.Bold)
                 }
             }
 
             // Section 2: Lock & Access Security
-            SettingsSectionCard(title = "Passwort & Zugriffsschutz") {
+            SettingsSectionCard(title = tr("Passwort & Zugriffsschutz", "Password & Access Protection")) {
                 SettingSwitchRow(
-                    title = "Automatisch sperren im Hintergrund",
-                    subtitle = "App sofort sperren, sobald du sie verlässt oder den Bildschirm ausschaltest",
+                    title = tr("Automatisch sperren im Hintergrund", "Auto-Lock in Background"),
+                    subtitle = tr(
+                        "App sofort sperren, sobald du sie verlässt oder den Bildschirm ausschaltest",
+                        "Lock the app immediately when you leave it or turn off the screen"
+                    ),
                     checked = settings.autoLockOnBackground,
                     onCheckedChange = { enabled ->
                         securityPreferences.update { it.copy(autoLockOnBackground = enabled) }
@@ -351,8 +470,11 @@ fun SettingsScreen(
                 )
 
                 SettingSwitchRow(
-                    title = "Spuren beim Sperren/Wechsel löschen",
-                    subtitle = "Löscht Cookies, Cache & Browserverlauf automatisch",
+                    title = tr("Spuren beim Sperren/Wechsel löschen", "Wipe Traces on Lock / Switch"),
+                    subtitle = tr(
+                        "Löscht Cookies, Cache & Browserverlauf automatisch",
+                        "Automatically clears cookies, cache & browsing history"
+                    ),
                     checked = settings.wipeTracesOnLock,
                     onCheckedChange = { enabled ->
                         securityPreferences.update { it.copy(wipeTracesOnLock = enabled) }
@@ -370,7 +492,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Passwort ändern")
+                        Text(tr("Passwort ändern", "Change Password"))
                     }
 
                     OutlinedButton(
@@ -380,7 +502,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Jetzt sperren")
+                        Text(tr("Jetzt sperren", "Lock Now"))
                     }
                 }
 
@@ -414,16 +536,22 @@ fun SettingsScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Köder-Passwort (Decoy Vault)",
+                                    text = tr("Köder-Passwort (Decoy Vault)", "Decoy Password (Decoy Vault)"),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = if (isDecoyConfigured) {
-                                        "AKTIV · Öffnet leeren Tresor ohne Links & Tabs"
+                                        tr(
+                                            "AKTIV · Öffnet leeren Tresor ohne Links & Tabs",
+                                            "ACTIVE · Opens an empty vault with no links or tabs"
+                                        )
                                     } else {
-                                        "Zweit-Passwort einrichten: zeigt komplett leere App"
+                                        tr(
+                                            "Zweit-Passwort einrichten: zeigt komplett leere App",
+                                            "Set a secondary password that opens a completely empty app"
+                                        )
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (isDecoyConfigured) ShieldEmerald else TextSecondary
@@ -431,7 +559,11 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            text = if (isDecoyConfigured) "Verwalten" else "Einrichten",
+                            text = if (isDecoyConfigured) {
+                                tr("Verwalten", "Manage")
+                            } else {
+                                tr("Einrichten", "Set Up")
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan,
                             fontWeight = FontWeight.Bold
@@ -442,10 +574,17 @@ fun SettingsScreen(
 
             // Section 2b: Intruder Selfie & WhatsApp Emergency Contact (strictly hidden in Decoy Mode!)
             if (!isDecoyMode) {
-                SettingsSectionCard(title = "Einbrecher-Selfie (Intruder Alert)") {
+                val intruderFolderLabel = trFolder("Einbrecher-Log")
+                SettingsSectionCard(title = tr("Einbrecher-Selfie (Intruder Alert)", "Intruder Selfie (Intruder Alert)")) {
                     SettingSwitchRow(
-                        title = "Lautloses Einbrecher-Foto per Frontkamera",
-                        subtitle = "Knipst bei wiederholtem falschem Passwort lautlos ein Foto direkt in den Vault ('Einbrecher-Log')",
+                        title = tr(
+                            "Lautloses Einbrecher-Foto per Frontkamera",
+                            "Silent Intruder Photo via Front Camera"
+                        ),
+                        subtitle = tr(
+                            "Knipst bei wiederholtem falschem Passwort lautlos ein Foto direkt in den Vault ('$intruderFolderLabel')",
+                            "Silently snaps a front-camera photo straight into the Vault ('$intruderFolderLabel') on repeated wrong passwords"
+                        ),
                         checked = settings.intruderSelfieEnabled,
                         onCheckedChange = { enabled ->
                             if (enabled) {
@@ -471,7 +610,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Auslösen nach:",
+                            text = tr("Auslösen nach:", "Trigger after:"),
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary
                         )
@@ -481,7 +620,9 @@ fun SettingsScreen(
                                 onClick = {
                                     securityPreferences.update { it.copy(intruderTriggerAttempts = count) }
                                 },
-                                label = { Text("$count Fehlversuchen") },
+                                label = {
+                                    Text(tr("$count Fehlversuchen", "$count failed attempts"))
+                                },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
                                     selectedLabelColor = CyberCyan,
@@ -527,16 +668,25 @@ fun SettingsScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Stiller E-Mail-Versand (sofort & unsichtbar)",
+                                    text = tr(
+                                        "Stiller E-Mail-Versand (sofort & unsichtbar)",
+                                        "Silent Email Dispatch (Instant & Invisible)"
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = if (silentEmailConfig.enabled && silentEmailConfig.isComplete) {
-                                        "AKTIV · Sendet Beweisfoto still an ${silentEmailConfig.effectiveRecipient}"
+                                        tr(
+                                            "AKTIV · Sendet Beweisfoto still an ${silentEmailConfig.effectiveRecipient}",
+                                            "ACTIVE · Silently emails proof photo to ${silentEmailConfig.effectiveRecipient}"
+                                        )
                                     } else {
-                                        "Einrichten · Schickt Foto sofort per TLS-E-Mail im Hintergrund"
+                                        tr(
+                                            "Einrichten · Schickt Foto sofort per TLS-E-Mail im Hintergrund",
+                                            "Set Up · Instantly sends photo via background TLS email"
+                                        )
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (silentEmailConfig.enabled && silentEmailConfig.isComplete) {
@@ -548,7 +698,11 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            text = if (silentEmailConfig.isComplete) "Ändern" else "Einrichten",
+                            text = if (silentEmailConfig.isComplete) {
+                                tr("Ändern", "Edit")
+                            } else {
+                                tr("Einrichten", "Set Up")
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan,
                             fontWeight = FontWeight.Bold
@@ -578,7 +732,10 @@ fun SettingsScreen(
                             )
                             Column {
                                 Text(
-                                    text = "Zusätzlich: WhatsApp-Notfallkontakt (1-Tipp)",
+                                    text = tr(
+                                        "Zusätzlich: WhatsApp-Notfallkontakt (1-Tipp)",
+                                        "Optional: WhatsApp Emergency Contact (1-Tap)"
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.SemiBold
@@ -589,7 +746,10 @@ fun SettingsScreen(
                                             .filter { it.isNotBlank() }
                                             .joinToString(" · ")
                                     } else {
-                                        "Optionaler Kontakt für schnelles Weiterleiten nach Login"
+                                        tr(
+                                            "Optionaler Kontakt für schnelles Weiterleiten nach Login",
+                                            "Optional contact for fast forwarding after unlock"
+                                        )
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (settings.intruderWhatsappPhone.isNotBlank()) ShieldEmerald else TextSecondary
@@ -597,7 +757,11 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            text = if (settings.intruderWhatsappPhone.isNotBlank()) "Ändern" else "Wählen",
+                            text = if (settings.intruderWhatsappPhone.isNotBlank()) {
+                                tr("Ändern", "Edit")
+                            } else {
+                                tr("Wählen", "Select")
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan,
                             fontWeight = FontWeight.Bold
@@ -605,16 +769,22 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "Sofort-Versand: Ist der stille E-Mail-Versand eingerichtet, sendet Sunglasses das Frontkamera-Foto sofort nach dem Fehlversuch komplett unsichtbar per TLS-SMTP im Hintergrund – der Einbrecher bemerkt nichts.",
+                        text = tr(
+                            "Sofort-Versand: Ist der stille E-Mail-Versand eingerichtet, sendet Sunglasses das Frontkamera-Foto sofort nach dem Fehlversuch komplett unsichtbar per TLS-SMTP im Hintergrund – der Einbrecher bemerkt nichts.",
+                            "Instant Dispatch: When Silent Email is configured, Sunglasses sends the front-camera photo invisibly via TLS-SMTP immediately after failed attempts — the intruder notices nothing."
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted
                     )
                 }
 
                 // Section 2c: Encrypted Offline Backup (.sgbackup) — strictly hidden in Decoy Mode!
-                SettingsSectionCard(title = "Verschlüsseltes Backup (.sgbackup)") {
+                SettingsSectionCard(title = tr("Verschlüsseltes Backup (.sgbackup)", "Encrypted Backup (.sgbackup)")) {
                     Text(
-                        text = "Exportiert alle Vault-Medien (inkl. Ordner), gespeicherten Links und geheimen Notizen in eine passwortgeschützte AES-256-GCM-Datei – ideal für den Handywechsel.",
+                        text = tr(
+                            "Exportiert alle Vault-Medien (inkl. Ordner), gespeicherten Links und geheimen Notizen in eine passwortgeschützte AES-256-GCM-Datei – ideal für den Handywechsel.",
+                            "Exports all Vault media (including folders), saved links, and encrypted notes into a password-protected AES-256-GCM archive — ideal when switching devices."
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
@@ -646,7 +816,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.size(6.dp))
-                            Text("Exportieren", fontWeight = FontWeight.Bold)
+                            Text(tr("Exportieren", "Export"), fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
@@ -660,22 +830,23 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.size(6.dp))
-                            Text("Importieren")
+                            Text(tr("Importieren", "Import"))
                         }
                     }
                 }
             }
 
             // Section 3: Anonymous Search Engine & Bookmarks
-            SettingsSectionCard(title = "Anonyme Suche & Daten") {
+            SettingsSectionCard(title = tr("Anonyme Suche & Daten", "Private Search & Data")) {
                 Text(
-                    text = "Standard-Suchmaschine",
+                    text = tr("Standard-Suchmaschine", "Default Search Engine"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
                 SearchEngine.entries.forEach { engine ->
                     val selected = settings.searchEngine == engine
+                    val engineLabel = engine.displayName
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -688,14 +859,19 @@ fun SettingsScreen(
                             )
                             .clickable {
                                 securityPreferences.update { it.copy(searchEngine = engine) }
-                                onShowMessage("Suchmaschine auf ${engine.displayName} geändert.")
+                                onShowMessage(
+                                    trNonCompose(
+                                        "Suchmaschine auf ${engine.displayName} geändert.",
+                                        "Search engine changed to ${engine.displayName}."
+                                    )
+                                )
                             }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = engine.displayName,
+                            text = engineLabel,
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (selected) CyberCyan else TextPrimary,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
@@ -721,12 +897,12 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text("Alle gespeicherten Links löschen")
+                    Text(tr("Alle gespeicherten Links löschen", "Delete All Saved Links"))
                 }
             }
 
             // Section 4: About Sunglasses, Publisher & Copyright (OfficialMelock)
-            SettingsSectionCard(title = "Über Sunglasses") {
+            SettingsSectionCard(title = tr("Über Sunglasses", "About Sunglasses")) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -760,26 +936,34 @@ fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold
                 )
 
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/officialmelock"))
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberCyan)
-                ) {
-                    Text(
-                        text = "☕ Projekt freiwillig auf Ko-fi unterstützen",
-                        fontWeight = FontWeight.SemiBold
-                    )
+                if (BuildConfig.ENABLE_EXTERNAL_DONATIONS) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/officialmelock"))
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberCyan)
+                    ) {
+                        Text(
+                            text = tr(
+                                "☕ Projekt freiwillig auf Ko-fi unterstützen",
+                                "☕ Voluntarily support this project on Ko-fi"
+                            ),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
                 Text(
-                    text = "Hinweis zur Anonymität: Sunglasses blockiert Tracker, Werbung, Downloads, Skript-Redirects und löscht lokale Spuren vollständig. Um zusätzlich deine öffentliche IP-Adresse vor Websites und dem Internetanbieter zu verbergen, empfiehlt sich die Kombination mit einem vertrauenswürdigen VPN oder Orbot (Tor).",
+                    text = tr(
+                        "Hinweis zur Anonymität: Sunglasses blockiert Tracker, Werbung, Downloads, Skript-Redirects und löscht lokale Spuren vollständig. Um zusätzlich deine öffentliche IP-Adresse vor Websites und dem Internetanbieter zu verbergen, empfiehlt sich die Kombination mit einem vertrauenswürdigen VPN oder Orbot (Tor).",
+                        "Privacy Notice: Sunglasses blocks trackers, ads, unsolicited downloads, and script redirects while wiping local traces completely. To also hide your public IP address from websites and your ISP, pair Sunglasses with a trusted VPN or Orbot (Tor)."
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextMuted
                 )
@@ -790,7 +974,7 @@ fun SettingsScreen(
     }
 
     if (showTargetAppDialog) {
-        val installedApps = remember { PanicSwitchManager.listInstalledSwitchTargets(context) }
+        val installedApps = remember(lang) { PanicSwitchManager.listInstalledSwitchTargets(context) }
         SwitchTargetPickerDialog(
             apps = installedApps,
             selectedPackage = settings.quickSwitchPackage,
@@ -802,7 +986,12 @@ fun SettingsScreen(
                     )
                 }
                 showTargetAppDialog = false
-                onShowMessage("Sofort-Wechsel-Ziel: ${target.label}")
+                onShowMessage(
+                    trNonCompose(
+                        "Sofort-Wechsel-Ziel: ${target.label}",
+                        "Quick-Switch target: ${target.label}"
+                    )
+                )
             },
             onDismiss = { showTargetAppDialog = false }
         )
@@ -814,7 +1003,12 @@ fun SettingsScreen(
             onDismiss = { showChangePasswordDialog = false },
             onPasswordChanged = {
                 showChangePasswordDialog = false
-                onShowMessage("Master-Passwort erfolgreich geändert.")
+                onShowMessage(
+                    trNonCompose(
+                        "Master-Passwort erfolgreich geändert.",
+                        "Master password updated successfully."
+                    )
+                )
             }
         )
     }
@@ -827,12 +1021,22 @@ fun SettingsScreen(
             onSaved = {
                 isDecoyConfigured = authManager.isDecoyPasswordConfigured()
                 showDecoyPasswordDialog = false
-                onShowMessage("Köder-Passwort sicher gespeichert.")
+                onShowMessage(
+                    trNonCompose(
+                        "Köder-Passwort sicher gespeichert.",
+                        "Decoy password saved securely."
+                    )
+                )
             },
             onRemoved = {
                 isDecoyConfigured = authManager.isDecoyPasswordConfigured()
                 showDecoyPasswordDialog = false
-                onShowMessage("Köder-Passwort entfernt.")
+                onShowMessage(
+                    trNonCompose(
+                        "Köder-Passwort entfernt.",
+                        "Decoy password removed."
+                    )
+                )
             }
         )
     }
@@ -855,9 +1059,15 @@ fun SettingsScreen(
                 showSilentEmailDialog = false
                 onShowMessage(
                     if (updated.enabled) {
-                        "Stiller E-Mail-Alarm gespeichert (${updated.effectiveRecipient})."
+                        trNonCompose(
+                            "Stiller E-Mail-Alarm gespeichert (${updated.effectiveRecipient}).",
+                            "Silent email alert saved (${updated.effectiveRecipient})."
+                        )
                     } else {
-                        "E-Mail-Einstellungen gespeichert (derzeit deaktiviert)."
+                        trNonCompose(
+                            "E-Mail-Einstellungen gespeichert (derzeit deaktiviert).",
+                            "Email settings saved (currently disabled)."
+                        )
                     }
                 )
             }
@@ -878,7 +1088,11 @@ fun SettingsScreen(
                 }
                 showWhatsAppContactDialog = false
                 onShowMessage(
-                    if (phone.isBlank()) "WhatsApp-Notfallkontakt entfernt." else "WhatsApp-Kontakt gespeichert."
+                    if (phone.isBlank()) {
+                        trNonCompose("WhatsApp-Notfallkontakt entfernt.", "WhatsApp emergency contact removed.")
+                    } else {
+                        trNonCompose("WhatsApp-Kontakt gespeichert.", "WhatsApp contact saved.")
+                    }
                 )
             }
         )
@@ -904,7 +1118,10 @@ fun SettingsScreen(
             onDismiss = { pendingRestoreUri = null },
             onConfirm = { pw ->
                 pendingRestoreUri = null
-                backupBusyText = "Entschlüssle & prüfe Backup..."
+                backupBusyText = trNonCompose(
+                    "Entschlüssle & prüfe Backup...",
+                    "Decrypting & verifying backup..."
+                )
                 scope.launch {
                     val res = withContext(Dispatchers.IO) {
                         VaultBackupManager.restoreEncryptedBackup(
@@ -920,10 +1137,18 @@ fun SettingsScreen(
                     backupBusyText = null
                     res.onSuccess { rep ->
                         onShowMessage(
-                            "Wiederhergestellt: ${rep.vaultCount} Vault-Dateien, ${rep.bookmarkCount} Links & ${rep.noteCount} Notizen."
+                            trNonCompose(
+                                "Wiederhergestellt: ${rep.vaultCount} Vault-Dateien, ${rep.bookmarkCount} Links & ${rep.noteCount} Notizen.",
+                                "Restored: ${rep.vaultCount} vault files, ${rep.bookmarkCount} links & ${rep.noteCount} notes."
+                            )
                         )
                     }.onFailure { err ->
-                        onShowMessage(err.message ?: "Backup-Wiederherstellung fehlgeschlagen.")
+                        onShowMessage(
+                            err.message ?: trNonCompose(
+                                "Backup-Wiederherstellung fehlgeschlagen.",
+                                "Backup restore failed."
+                            )
+                        )
                     }
                 }
             }
@@ -934,10 +1159,13 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showClearBookmarksDialog = false },
             containerColor = ObsidianSurface,
-            title = { Text("Alle Links löschen?", color = TextPrimary) },
+            title = { Text(tr("Alle Links löschen?", "Delete All Links?"), color = TextPrimary) },
             text = {
                 Text(
-                    "Möchtest du alle gespeicherten Links unwiderruflich aus dem verschlüsselten Tresor entfernen?",
+                    tr(
+                        "Möchtest du alle gespeicherten Links unwiderruflich aus dem verschlüsselten Tresor entfernen?",
+                        "Do you want to permanently remove all saved links from the encrypted vault?"
+                    ),
                     color = TextSecondary
                 )
             },
@@ -948,16 +1176,21 @@ fun SettingsScreen(
                             bookmarkRepository.clearAll()
                         }
                         showClearBookmarksDialog = false
-                        onShowMessage("Alle gespeicherten Links gelöscht.")
+                        onShowMessage(
+                            trNonCompose(
+                                "Alle gespeicherten Links gelöscht.",
+                                "All saved links deleted."
+                            )
+                        )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PanicCrimson)
                 ) {
-                    Text("Löschen")
+                    Text(tr("Löschen", "Delete"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearBookmarksDialog = false }) {
-                    Text("Abbrechen", color = TextSecondary)
+                    Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
                 }
             }
         )
@@ -1042,14 +1275,14 @@ private fun SwitchTargetPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
-        title = { Text("Ziel-App wählen", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("Ziel-App wählen", "Select Target App"), color = TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    placeholder = { Text("App suchen...") },
+                    placeholder = { Text(tr("App suchen...", "Search app...")) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1095,7 +1328,7 @@ private fun SwitchTargetPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Schließen", color = CyberCyan)
+                Text(tr("Schließen", "Close"), color = CyberCyan)
             }
         }
     )
@@ -1115,14 +1348,14 @@ private fun ChangePasswordDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
-        title = { Text("Master-Passwort ändern", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("Master-Passwort ändern", "Change Master Password"), color = TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = currentPw,
                     onValueChange = { currentPw = it; error = null },
                     singleLine = true,
-                    label = { Text("Aktuelles Passwort") },
+                    label = { Text(tr("Aktuelles Passwort", "Current Password")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1130,7 +1363,7 @@ private fun ChangePasswordDialog(
                     value = newPw,
                     onValueChange = { newPw = it; error = null },
                     singleLine = true,
-                    label = { Text("Neues Passwort") },
+                    label = { Text(tr("Neues Passwort", "New Password")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1138,7 +1371,7 @@ private fun ChangePasswordDialog(
                     value = confirmPw,
                     onValueChange = { confirmPw = it; error = null },
                     singleLine = true,
-                    label = { Text("Neues Passwort bestätigen") },
+                    label = { Text(tr("Neues Passwort bestätigen", "Confirm New Password")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1151,24 +1384,32 @@ private fun ChangePasswordDialog(
             Button(
                 onClick = {
                     if (newPw != confirmPw) {
-                        error = "Die neuen Passwörter stimmen nicht überein."
+                        error = trNonCompose(
+                            "Die neuen Passwörter stimmen nicht überein.",
+                            "The new passwords do not match."
+                        )
                         return@Button
                     }
                     authManager.changePassword(currentPw, newPw)
                         .onSuccess { onPasswordChanged() }
-                        .onFailure { error = it.message ?: "Fehler beim Ändern." }
+                        .onFailure {
+                            error = it.message ?: trNonCompose(
+                                "Fehler beim Ändern.",
+                                "Failed to change password."
+                            )
+                        }
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CyberCyan,
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Speichern", "Save"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = TextSecondary)
+                Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
             }
         }
     )
@@ -1192,7 +1433,11 @@ private fun DecoyPasswordDialog(
         containerColor = ObsidianSurface,
         title = {
             Text(
-                text = if (isCurrentlyConfigured) "Köder-Passwort verwalten" else "Köder-Passwort einrichten",
+                text = if (isCurrentlyConfigured) {
+                    tr("Köder-Passwort verwalten", "Manage Decoy Password")
+                } else {
+                    tr("Köder-Passwort einrichten", "Set Up Decoy Password")
+                },
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -1200,7 +1445,10 @@ private fun DecoyPasswordDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Gibst du beim Entsperren dieses Zweit-Passwort ein, öffnet sich Sunglasses ganz normal – aber mit leerem Vault, 0 gespeicherten Links und ohne deine offenen Browser-Tabs.",
+                    text = tr(
+                        "Gibst du beim Entsperren dieses Zweit-Passwort ein, öffnet sich Sunglasses ganz normal – aber mit leerem Vault, 0 gespeicherten Links und ohne deine offenen Browser-Tabs.",
+                        "Unlocking with this secondary password opens Sunglasses normally — but with an empty Vault, 0 saved links, and none of your real browser tabs."
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )
@@ -1208,7 +1456,7 @@ private fun DecoyPasswordDialog(
                     value = realPw,
                     onValueChange = { realPw = it; error = null },
                     singleLine = true,
-                    label = { Text("Echtes Master-Passwort") },
+                    label = { Text(tr("Echtes Master-Passwort", "Real Master Password")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1216,7 +1464,7 @@ private fun DecoyPasswordDialog(
                     value = decoyPw,
                     onValueChange = { decoyPw = it; error = null },
                     singleLine = true,
-                    label = { Text("Neues Köder-Passwort (mind. 6 Zeichen)") },
+                    label = { Text(tr("Neues Köder-Passwort (mind. 6 Zeichen)", "New Decoy Password (min. 6 chars)")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1224,7 +1472,7 @@ private fun DecoyPasswordDialog(
                     value = confirmDecoyPw,
                     onValueChange = { confirmDecoyPw = it; error = null },
                     singleLine = true,
-                    label = { Text("Köder-Passwort bestätigen") },
+                    label = { Text(tr("Köder-Passwort bestätigen", "Confirm Decoy Password")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1236,12 +1484,17 @@ private fun DecoyPasswordDialog(
                         onClick = {
                             authManager.removeDecoyPassword(realPw)
                                 .onSuccess { onRemoved() }
-                                .onFailure { error = it.message ?: "Entfernen fehlgeschlagen." }
+                                .onFailure {
+                                    error = it.message ?: trNonCompose(
+                                        "Entfernen fehlgeschlagen.",
+                                        "Failed to remove decoy password."
+                                    )
+                                }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = PanicCrimson)
                     ) {
-                        Text("Köder-Passwort deaktivieren", fontWeight = FontWeight.SemiBold)
+                        Text(tr("Köder-Passwort deaktivieren", "Disable Decoy Password"), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1250,24 +1503,32 @@ private fun DecoyPasswordDialog(
             Button(
                 onClick = {
                     if (decoyPw != confirmDecoyPw) {
-                        error = "Die Köder-Passwörter stimmen nicht überein."
+                        error = trNonCompose(
+                            "Die Köder-Passwörter stimmen nicht überein.",
+                            "Decoy passwords do not match."
+                        )
                         return@Button
                     }
                     authManager.setupDecoyPassword(realPw, decoyPw)
                         .onSuccess { onSaved() }
-                        .onFailure { error = it.message ?: "Speichern fehlgeschlagen." }
+                        .onFailure {
+                            error = it.message ?: trNonCompose(
+                                "Speichern fehlgeschlagen.",
+                                "Failed to save decoy password."
+                            )
+                        }
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CyberCyan,
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Speichern", "Save"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = TextSecondary)
+                Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
             }
         }
     )
@@ -1307,14 +1568,17 @@ private fun WhatsAppContactDialog(
                 }
             }
         } catch (_: Exception) {
-            error = "Kontakt konnte nicht ausgelesen werden – Nummer bitte manuell eingeben."
+            error = trNonCompose(
+                "Kontakt konnte nicht ausgelesen werden – Nummer bitte manuell eingeben.",
+                "Could not read contact — please enter the number manually."
+            )
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
-        title = { Text("WhatsApp-Notfallkontakt", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("WhatsApp-Notfallkontakt", "WhatsApp Emergency Contact"), color = TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
@@ -1331,21 +1595,21 @@ private fun WhatsAppContactDialog(
                 ) {
                     Icon(Icons.Default.Contacts, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text("Aus Kontakten auswählen", color = CyberCyan, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Aus Kontakten auswählen", "Pick from Contacts"), color = CyberCyan, fontWeight = FontWeight.SemiBold)
                 }
 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("Name (z. B. Zweithandy / Partner)") },
+                    label = { Text(tr("Name (z. B. Zweithandy / Partner)", "Name (e.g. Spare Phone / Partner)")) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it; error = null },
                     singleLine = true,
-                    label = { Text("WhatsApp-Nummer (z. B. +49 170 ...)") },
+                    label = { Text(tr("WhatsApp-Nummer (z. B. +49 170 ...)", "WhatsApp Number (e.g. +1 555 ...)")) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 error?.let { Text(it, color = PanicCrimson, style = MaterialTheme.typography.labelMedium) }
@@ -1355,7 +1619,10 @@ private fun WhatsAppContactDialog(
             Button(
                 onClick = {
                     if (phone.isNotBlank() && IntruderAlertStore.formatWhatsappJid(phone) == null) {
-                        error = "Bitte gültige Telefonnummer (mind. 7 Ziffern) eingeben."
+                        error = trNonCompose(
+                            "Bitte gültige Telefonnummer (mind. 7 Ziffern) eingeben.",
+                            "Please enter a valid phone number (at least 7 digits)."
+                        )
                         return@Button
                     }
                     onSave(name, phone)
@@ -1365,11 +1632,11 @@ private fun WhatsAppContactDialog(
                     contentColor = Color(0xFF041B12)
                 )
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Speichern", "Save"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel"), color = TextSecondary) }
         }
     )
 }
@@ -1389,7 +1656,11 @@ private fun BackupPasswordDialog(
         containerColor = ObsidianSurface,
         title = {
             Text(
-                text = if (isRestoreMode) "Backup entschlüsseln" else "Backup-Passwort festlegen",
+                text = if (isRestoreMode) {
+                    tr("Backup entschlüsseln", "Decrypt Backup")
+                } else {
+                    tr("Backup-Passwort festlegen", "Set Backup Password")
+                },
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -1398,9 +1669,15 @@ private fun BackupPasswordDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = if (isRestoreMode) {
-                        "Gib das Passwort ein, mit dem diese .sgbackup-Datei verschlüsselt wurde."
+                        tr(
+                            "Gib das Passwort ein, mit dem diese .sgbackup-Datei verschlüsselt wurde.",
+                            "Enter the password used to encrypt this .sgbackup file."
+                        )
                     } else {
-                        "Merke dir dieses Backup-Passwort gut – nur damit kannst du deine Daten auf einem neuen Handy wiederherstellen!"
+                        tr(
+                            "Merke dir dieses Backup-Passwort gut – nur damit kannst du deine Daten auf einem neuen Handy wiederherstellen!",
+                            "Remember this backup password carefully — you can only restore your data on a new device with it!"
+                        )
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
@@ -1409,7 +1686,14 @@ private fun BackupPasswordDialog(
                     value = pw,
                     onValueChange = { pw = it; error = null },
                     singleLine = true,
-                    label = { Text("Backup-Passwort (mind. ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} Zeichen)") },
+                    label = {
+                        Text(
+                            tr(
+                                "Backup-Passwort (mind. ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} Zeichen)",
+                                "Backup Password (min. ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} chars)"
+                            )
+                        )
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1418,7 +1702,7 @@ private fun BackupPasswordDialog(
                         value = confirmPw,
                         onValueChange = { confirmPw = it; error = null },
                         singleLine = true,
-                        label = { Text("Backup-Passwort bestätigen") },
+                        label = { Text(tr("Backup-Passwort bestätigen", "Confirm Backup Password")) },
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1430,15 +1714,21 @@ private fun BackupPasswordDialog(
             Button(
                 onClick = {
                     if (!isRestoreMode && pw.length < BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH) {
-                        error = "Mindestens ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} Zeichen erforderlich."
+                        error = trNonCompose(
+                            "Mindestens ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} Zeichen erforderlich.",
+                            "At least ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} characters required."
+                        )
                         return@Button
                     }
                     if (!isRestoreMode && pw != confirmPw) {
-                        error = "Die Backup-Passwörter stimmen nicht überein."
+                        error = trNonCompose(
+                            "Die Backup-Passwörter stimmen nicht überein.",
+                            "Backup passwords do not match."
+                        )
                         return@Button
                     }
                     if (isRestoreMode && pw.isEmpty()) {
-                        error = "Bitte Passwort eingeben."
+                        error = trNonCompose("Bitte Passwort eingeben.", "Please enter password.")
                         return@Button
                     }
                     onConfirm(pw)
@@ -1448,11 +1738,14 @@ private fun BackupPasswordDialog(
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text(if (isRestoreMode) "Wiederherstellen" else "Weiter & speichern", fontWeight = FontWeight.Bold)
+                Text(
+                    if (isRestoreMode) tr("Wiederherstellen", "Restore") else tr("Weiter & speichern", "Continue & Save"),
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel"), color = TextSecondary) }
         }
     )
 }
@@ -1498,7 +1791,7 @@ private fun SilentEmailSetupDialog(
         containerColor = ObsidianSurface,
         title = {
             Text(
-                text = "Stiller Einbrecher-E-Mail-Versand",
+                text = tr("Stiller Einbrecher-E-Mail-Versand", "Silent Intruder Email Dispatch"),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -1512,14 +1805,17 @@ private fun SilentEmailSetupDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SettingSwitchRow(
-                    title = "Foto sofort still per E-Mail senden",
-                    subtitle = "Verschickt das Selfie unsichtbar per TLS-SMTP im Hintergrund",
+                    title = tr("Foto sofort still per E-Mail senden", "Email photo silently & immediately"),
+                    subtitle = tr(
+                        "Verschickt das Selfie unsichtbar per TLS-SMTP im Hintergrund",
+                        "Sends the selfie invisibly via TLS-SMTP in the background"
+                    ),
                     checked = enabled,
                     onCheckedChange = { enabled = it }
                 )
 
                 Text(
-                    text = "E-Mail-Anbieter (Vorlage wählen):",
+                    text = tr("E-Mail-Anbieter (Vorlage wählen):", "Email Provider (choose preset):"),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary,
                     fontWeight = FontWeight.SemiBold
@@ -1564,7 +1860,7 @@ private fun SilentEmailSetupDialog(
                     value = username,
                     onValueChange = { username = it; testMessage = null },
                     singleLine = true,
-                    label = { Text("Absender-E-Mail (dein Konto)") },
+                    label = { Text(tr("Absender-E-Mail (dein Konto)", "Sender Email (your account)")) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1572,7 +1868,7 @@ private fun SilentEmailSetupDialog(
                     value = password,
                     onValueChange = { password = it; testMessage = null },
                     singleLine = true,
-                    label = { Text("SMTP- / App-Passwort (verschlüsselt)") },
+                    label = { Text(tr("SMTP- / App-Passwort (verschlüsselt)", "SMTP / App Password (encrypted)")) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1581,7 +1877,7 @@ private fun SilentEmailSetupDialog(
                     value = recipient,
                     onValueChange = { recipient = it; testMessage = null },
                     singleLine = true,
-                    label = { Text("Empfänger-E-Mail (leer = an dich selbst)") },
+                    label = { Text(tr("Empfänger-E-Mail (leer = an dich selbst)", "Recipient Email (blank = yourself)")) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1594,7 +1890,7 @@ private fun SilentEmailSetupDialog(
                             value = host,
                             onValueChange = { host = it },
                             singleLine = true,
-                            label = { Text("SMTP-Host") },
+                            label = { Text(tr("SMTP-Host", "SMTP Host")) },
                             modifier = Modifier.weight(1.7f)
                         )
                         OutlinedTextField(
@@ -1617,26 +1913,44 @@ private fun SilentEmailSetupDialog(
                         val draft = buildDraftConfig()
                         if (!draft.isComplete) {
                             testSuccess = false
-                            testMessage = "Bitte zuerst Absender-E-Mail, Passwort und SMTP-Host ausfüllen."
+                            testMessage = trNonCompose(
+                                "Bitte zuerst Absender-E-Mail, Passwort und SMTP-Host ausfüllen.",
+                                "Please fill in sender email, password, and SMTP host first."
+                            )
                             return@OutlinedButton
                         }
                         isTesting = true
-                        testMessage = "Verbinde verschlüsselt mit ${draft.smtpHost}:${draft.smtpPort}..."
+                        testMessage = trNonCompose(
+                            "Verbinde verschlüsselt mit ${draft.smtpHost}:${draft.smtpPort}...",
+                            "Connecting securely to ${draft.smtpHost}:${draft.smtpPort}..."
+                        )
                         scope.launch {
                             val res = withContext(Dispatchers.IO) {
                                 SilentEmailSender.sendEmail(
                                     config = draft,
-                                    subject = "✓ Sunglasses Test-Alarm erfolgreich",
-                                    bodyText = "Hallo!\n\nDein stiller Einbrecher-E-Mail-Versand in Sunglasses funktioniert einwandfrei.\nAb sofort wird bei ausgelöstem Einbrecher-Selfie automatisch & lautlos das Beweisfoto im Anhang an diese Adresse gesendet.\n\n— Sunglasses Security (OfficialMelock)"
+                                    subject = trNonCompose(
+                                        "✓ Sunglasses Test-Alarm erfolgreich",
+                                        "✓ Sunglasses Test Alert Successful"
+                                    ),
+                                    bodyText = trNonCompose(
+                                        "Hallo!\n\nDein stiller Einbrecher-E-Mail-Versand in Sunglasses funktioniert einwandfrei.\nAb sofort wird bei ausgelöstem Einbrecher-Selfie automatisch & lautlos das Beweisfoto im Anhang an diese Adresse gesendet.\n\n— Sunglasses Security (OfficialMelock)",
+                                        "Hello!\n\nYour silent Intruder Email dispatch in Sunglasses is working properly.\nFrom now on, whenever an Intruder Selfie is triggered, the evidence photo will automatically be emailed silently as an attachment to this address.\n\n— Sunglasses Security (OfficialMelock)"
+                                    )
                                 )
                             }
                             isTesting = false
                             res.onSuccess {
                                 testSuccess = true
-                                testMessage = "✓ Test-E-Mail erfolgreich an ${draft.effectiveRecipient} gesendet!"
+                                testMessage = trNonCompose(
+                                    "✓ Test-E-Mail erfolgreich an ${draft.effectiveRecipient} gesendet!",
+                                    "✓ Test email successfully sent to ${draft.effectiveRecipient}!"
+                                )
                             }.onFailure { err ->
                                 testSuccess = false
-                                testMessage = err.message ?: "Versand fehlgeschlagen."
+                                testMessage = err.message ?: trNonCompose(
+                                    "Versand fehlgeschlagen.",
+                                    "Delivery failed."
+                                )
                             }
                         }
                     },
@@ -1647,7 +1961,11 @@ private fun SilentEmailSetupDialog(
                     Icon(Icons.Default.Send, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = if (isTesting) "Sende Test-E-Mail..." else "Test-E-Mail jetzt senden",
+                        text = if (isTesting) {
+                            tr("Sende Test-E-Mail...", "Sending test email...")
+                        } else {
+                            tr("Test-E-Mail jetzt senden", "Send Test Email Now")
+                        },
                         color = CyberCyan,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1677,7 +1995,10 @@ private fun SilentEmailSetupDialog(
                     val draft = buildDraftConfig()
                     if (draft.enabled && !draft.isComplete) {
                         testSuccess = false
-                        testMessage = "Bitte Absender-E-Mail, App-Passwort und gültigen Server eingeben."
+                        testMessage = trNonCompose(
+                            "Bitte Absender-E-Mail, App-Passwort und gültigen Server eingeben.",
+                            "Please enter sender email, app password, and a valid server."
+                        )
                         return@Button
                     }
                     onSave(draft)
@@ -1688,12 +2009,12 @@ private fun SilentEmailSetupDialog(
                     contentColor = Color(0xFF041B12)
                 )
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Speichern", "Save"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isTesting) {
-                Text("Abbrechen", color = TextSecondary)
+                Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
             }
         }
     )

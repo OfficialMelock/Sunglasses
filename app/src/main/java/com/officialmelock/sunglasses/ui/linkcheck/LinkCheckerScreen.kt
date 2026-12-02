@@ -58,6 +58,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.officialmelock.sunglasses.browser.AdBlockerEngine
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.LinkAnalysisReport
 import com.officialmelock.sunglasses.security.LinkRiskLevel
 import com.officialmelock.sunglasses.security.PhishingLinkAnalyzer
@@ -99,7 +101,12 @@ fun LinkCheckerScreen(
     fun analyze() {
         val trimmed = inputText.trim()
         if (trimmed.isEmpty()) {
-            onShowMessage("Bitte füge zuerst einen Link oder eine verdächtige SMS ein.")
+            onShowMessage(
+                trNonCompose(
+                    "Bitte füge zuerst einen Link oder eine verdächtige SMS ein.",
+                    "Please paste a link or suspicious text message first."
+                )
+            )
             return
         }
         isAnalyzing = true
@@ -119,7 +126,7 @@ fun LinkCheckerScreen(
             inputText = clipText
             analyze()
         } else {
-            onShowMessage("Zwischenablage ist leer.")
+            onShowMessage(trNonCompose("Zwischenablage ist leer.", "Clipboard is empty."))
         }
     }
 
@@ -145,19 +152,22 @@ fun LinkCheckerScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück zu Modulen",
+                            contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                             tint = TextPrimary
                         )
                     }
                     Column {
                         Text(
-                            text = "Phishing- & Link-Checker",
+                            text = tr("Phishing- & Link-Checker", "Phishing & Link Checker"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Kurzlinks auflösen & Betrug vor dem Klick erkennen",
+                            text = tr(
+                                "Kurzlinks auflösen & Betrug vor dem Klick erkennen",
+                                "Unshorten links & detect scams before you click"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan
                         )
@@ -174,7 +184,7 @@ fun LinkCheckerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FlashOn,
-                        contentDescription = "Sofort-Wechsel",
+                        contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -205,7 +215,10 @@ fun LinkCheckerScreen(
                 ) {
                     Icon(Icons.Default.Policy, contentDescription = null, tint = CyberCyan)
                     Text(
-                        text = "Verdächtigen Link oder SMS-Text prüfen",
+                        text = tr(
+                            "Verdächtigen Link oder SMS-Text prüfen",
+                            "Check Suspicious Link or SMS Text"
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -213,7 +226,10 @@ fun LinkCheckerScreen(
                 }
 
                 Text(
-                    text = "Kopiere einen Link (z. B. aus SMS, WhatsApp oder E-Mail, auch bit.ly / tinyurl). Sunglasses löst Weiterleitungen sicher per HEAD-Anfrage auf – ohne die Seite zu laden oder Skripte auszuführen.",
+                    text = tr(
+                        "Kopiere einen Link (z. B. aus SMS, WhatsApp oder E-Mail, auch bit.ly / tinyurl). Sunglasses löst Weiterleitungen sicher per HEAD-Anfrage auf – ohne die Seite zu laden oder Skripte auszuführen.",
+                        "Paste any link (e.g. from SMS, WhatsApp, or email, including bit.ly / tinyurl). Sunglasses safely follows redirects using HEAD requests without loading the page or executing scripts."
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )
@@ -223,7 +239,15 @@ fun LinkCheckerScreen(
                     onValueChange = { inputText = it },
                     minLines = 2,
                     maxLines = 4,
-                    placeholder = { Text("z. B. https://bit.ly/... oder ganze SMS einfügen", color = TextMuted) },
+                    placeholder = {
+                        Text(
+                            tr(
+                                "z. B. https://bit.ly/... oder ganze SMS einfügen",
+                                "e.g. https://bit.ly/... or paste entire SMS"
+                            ),
+                            color = TextMuted
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -248,7 +272,7 @@ fun LinkCheckerScreen(
                     ) {
                         Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Einfügen", maxLines = 1)
+                        Text(tr("Einfügen", "Paste"), maxLines = 1)
                     }
 
                     Button(
@@ -271,7 +295,7 @@ fun LinkCheckerScreen(
                             Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Prüfen", fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tr("Prüfen", "Inspect"), fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
@@ -317,7 +341,10 @@ fun LinkCheckerScreen(
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    text = "Risiko-Score: ${res.riskScore} / 100",
+                                    text = tr(
+                                        "Risiko-Score: ${res.riskScore} / 100",
+                                        "Risk Score: ${res.riskScore} / 100"
+                                    ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = TextSecondary
                                 )
@@ -328,7 +355,7 @@ fun LinkCheckerScreen(
                     HorizontalDivider(color = ObsidianBorder)
 
                     Text(
-                        text = "Echtes Ziel (nach Weiterleitungen):",
+                        text = tr("Echtes Ziel (nach Weiterleitungen):", "Actual Destination (after redirects):"),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextMuted
                     )
@@ -341,7 +368,10 @@ fun LinkCheckerScreen(
 
                     if (res.redirectChain.size > 1) {
                         Text(
-                            text = "Aufgelöste Weiterleitungskette (${res.redirectChain.size} Stationen):",
+                            text = tr(
+                                "Aufgelöste Weiterleitungskette (${res.redirectChain.size} Stationen):",
+                                "Resolved Redirect Chain (${res.redirectChain.size} hops):"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary,
                             fontWeight = FontWeight.Bold
@@ -358,7 +388,7 @@ fun LinkCheckerScreen(
                     if (res.flags.isNotEmpty()) {
                         HorizontalDivider(color = ObsidianBorder)
                         Text(
-                            text = "Erkannte Hinweise & Warnsignale:",
+                            text = tr("Erkannte Hinweise & Warnsignale:", "Detected Warnings & Signals:"),
                             style = MaterialTheme.typography.labelMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
@@ -372,7 +402,10 @@ fun LinkCheckerScreen(
                         }
                     } else {
                         Text(
-                            text = "Keine Marken-Fälschung, kein Homograph-Trick, kein gefährlicher Download und kein Blocklist-Treffer erkannt.",
+                            text = tr(
+                                "Keine Marken-Fälschung, kein Homograph-Trick, kein gefährlicher Download und kein Blocklist-Treffer erkannt.",
+                                "No brand spoofing, homograph trick, dangerous download, or blocklist hit detected."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = ShieldEmerald
                         )
@@ -390,11 +423,14 @@ fun LinkCheckerScreen(
                         ) {
                             Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.size(6.dp))
-                            Text("Sicher im Sunglasses Browser öffnen", fontWeight = FontWeight.Bold)
+                            Text(tr("Sicher im Sunglasses Browser öffnen", "Open Safely in Sunglasses Browser"), fontWeight = FontWeight.Bold)
                         }
                     } else if (res.riskLevel == LinkRiskLevel.DANGEROUS) {
                         Text(
-                            text = "Empfehlung: Diesen Link NICHT öffnen und die Nachricht direkt löschen!",
+                            text = tr(
+                                "Empfehlung: Diesen Link NICHT öffnen und die Nachricht direkt löschen!",
+                                "Recommendation: Do NOT open this link and delete the message immediately!"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = PanicCrimson,
                             fontWeight = FontWeight.Bold

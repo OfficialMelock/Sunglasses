@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -51,14 +52,15 @@ object ExifMetadataCleaner {
                     )
                 } else if (!exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE).isNullOrBlank()) {
                     hasGps = true
-                    tags.add("GPS-Koordinaten vorhanden")
+                    tags.add(trNonCompose("GPS-Koordinaten vorhanden", "GPS coordinates present"))
                 }
 
                 val make = exif.getAttribute(ExifInterface.TAG_MAKE)?.trim().orEmpty()
                 val model = exif.getAttribute(ExifInterface.TAG_MODEL)?.trim().orEmpty()
                 if (make.isNotEmpty() || model.isNotEmpty()) {
                     hasCamera = true
-                    tags.add("Gerät: ${listOf(make, model).filter { it.isNotEmpty() }.joinToString(" ")}")
+                    val dev = listOf(make, model).filter { it.isNotEmpty() }.joinToString(" ")
+                    tags.add(trNonCompose("Gerät: $dev", "Device: $dev"))
                 }
 
                 val software = exif.getAttribute(ExifInterface.TAG_SOFTWARE)?.trim().orEmpty()
@@ -71,12 +73,12 @@ object ExifMetadataCleaner {
                     ?: exif.getAttribute(ExifInterface.TAG_DATETIME)?.trim()
                 if (!date.isNullOrBlank()) {
                     hasTimestamp = true
-                    tags.add("Aufnahmezeit: $date")
+                    tags.add(trNonCompose("Aufnahmezeit: $date", "Captured: $date"))
                 }
 
                 val artist = exif.getAttribute(ExifInterface.TAG_ARTIST)?.trim().orEmpty()
                 if (artist.isNotEmpty()) {
-                    tags.add("Autor: $artist")
+                    tags.add(trNonCompose("Autor: $artist", "Author: $artist"))
                 }
             }
         } catch (_: Exception) {

@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.webkit.WebView
 import com.officialmelock.sunglasses.browser.BrowserPrivacyWiper
+import com.officialmelock.sunglasses.i18n.trNonCompose
 
 data class SwitchTargetApp(
     val packageName: String,
@@ -147,12 +148,26 @@ object PanicSwitchManager {
         return listOf(
             SwitchTargetApp(
                 packageName = TARGET_AUTO_DECOY,
-                label = "Automatisch (Rechner / Startbildschirm)"
+                label = trNonCompose(
+                    "Automatisch (Rechner / Startbildschirm)",
+                    "Automatic (Calculator / Home Screen)"
+                )
             ),
             SwitchTargetApp(
                 packageName = TARGET_HOME_SCREEN,
-                label = "Startbildschirm (Home)"
+                label = trNonCompose("Startbildschirm (Home)", "Home Screen")
             )
         ) + apps
+    }
+
+    fun localizedTargetLabel(targetPackage: String, savedLabel: String): String {
+        return when (targetPackage) {
+            TARGET_AUTO_DECOY -> trNonCompose(
+                "Automatisch (Rechner / Startbildschirm)",
+                "Automatic (Calculator / Home Screen)"
+            )
+            TARGET_HOME_SCREEN -> trNonCompose("Startbildschirm (Home)", "Home Screen")
+            else -> savedLabel
+        }
     }
 }

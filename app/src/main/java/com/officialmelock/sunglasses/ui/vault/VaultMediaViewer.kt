@@ -62,6 +62,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.PanicCrimson
 import com.officialmelock.sunglasses.ui.theme.ShieldEmerald
@@ -87,6 +91,7 @@ fun VaultMediaViewer(
     onClose: () -> Unit,
     onQuickSwitchTriggered: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     BackHandler { onClose() }
 
     Box(
@@ -122,7 +127,7 @@ fun VaultMediaViewer(
                 IconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Schließen",
+                        contentDescription = tr("Schließen", "Close"),
                         tint = Color.White
                     )
                 }
@@ -146,7 +151,7 @@ fun VaultMediaViewer(
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = item.securityScanSummary,
+                            text = AppI18n.translate(item.securityScanSummary, lang),
                             color = ShieldEmerald,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
@@ -166,7 +171,7 @@ fun VaultMediaViewer(
             ) {
                 Icon(
                     imageVector = Icons.Default.FlashOn,
-                    contentDescription = "Sofort-Wechsel",
+                    contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
@@ -229,7 +234,7 @@ private fun EncryptedImageViewer(
     ) {
         when {
             failed -> Text(
-                text = "Bild konnte nicht entschlüsselt werden.",
+                text = tr("Bild konnte nicht entschlüsselt werden.", "Failed to decrypt image."),
                 color = PanicCrimson,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -319,7 +324,10 @@ private fun EncryptedVideoPlayer(
                             ) {
                                 val ds = vaultRepository.openVideoDataSource(item.id)
                                 if (ds == null) {
-                                    errorText = "Verschlüsseltes Video konnte nicht geöffnet werden."
+                                    errorText = trNonCompose(
+                                        "Verschlüsseltes Video konnte nicht geöffnet werden.",
+                                        "Could not open encrypted video."
+                                    )
                                     return
                                 }
                                 dataSource = ds
@@ -345,12 +353,18 @@ private fun EncryptedVideoPlayer(
                                         currentPositionMs = durationMs
                                     }
                                     mp.setOnErrorListener { _, _, _ ->
-                                        errorText = "Videoformat wird vom Android-Player nicht unterstützt."
+                                        errorText = trNonCompose(
+                                            "Videoformat wird vom Android-Player nicht unterstützt.",
+                                            "Video format is not supported by the Android player."
+                                        )
                                         true
                                     }
                                     mp.prepareAsync()
                                 } catch (e: Exception) {
-                                    errorText = "Wiedergabefehler: ${e.message}"
+                                    errorText = trNonCompose(
+                                        "Wiedergabefehler: ${e.message}",
+                                        "Playback error: ${e.message}"
+                                    )
                                 }
                             }
 
@@ -442,7 +456,7 @@ private fun EncryptedVideoPlayer(
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Abspielen",
+                            contentDescription = if (isPlaying) tr("Pause", "Pause") else tr("Abspielen", "Play"),
                             tint = Color(0xFF041418),
                             modifier = Modifier.size(28.dp)
                         )
@@ -458,7 +472,7 @@ private fun EncryptedVideoPlayer(
                     ) {
                         Icon(
                             imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Ton an/aus",
+                            contentDescription = tr("Ton an/aus", "Toggle mute"),
                             tint = Color.White
                         )
                     }

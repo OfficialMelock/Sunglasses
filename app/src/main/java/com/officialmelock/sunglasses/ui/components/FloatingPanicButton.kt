@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.officialmelock.sunglasses.i18n.tr
 import com.officialmelock.sunglasses.ui.theme.PanicCrimson
 import com.officialmelock.sunglasses.ui.theme.PanicCrimsonDark
 
@@ -58,12 +59,12 @@ fun FloatingPanicButton(
         ) {
             Icon(
                 imageVector = Icons.Default.FlashOn,
-                contentDescription = "Sofort wechseln",
+                contentDescription = tr("Sofort wechseln", "Quick switch"),
                 tint = Color.White,
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = "WEG",
+                text = tr("WEG", "EXIT"),
                 color = Color.White,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,

@@ -99,6 +99,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.network.DiscoveredLanDevice
 import com.officialmelock.sunglasses.network.HotspotRisk
 import com.officialmelock.sunglasses.network.LanDeviceRisk
@@ -123,10 +127,17 @@ import kotlin.math.sqrt
 
 private val ScannerSkyBlue = Color(0xFF0EA5E9)
 
-private enum class RoomScannerTab(val title: String) {
-    WLAN_DEVICES("WLAN-Geräte"),
-    CAMERA_HOTSPOTS("Hotspots"),
-    OFFLINE_CHECK("Offline-Check")
+private enum class RoomScannerTab {
+    WLAN_DEVICES,
+    CAMERA_HOTSPOTS,
+    OFFLINE_CHECK;
+
+    @Composable
+    fun localizedTitle(): String = when (this) {
+        WLAN_DEVICES -> tr("WLAN-Geräte", "Wi-Fi Devices")
+        CAMERA_HOTSPOTS -> "Hotspots"
+        OFFLINE_CHECK -> tr("Offline-Check", "Offline Check")
+    }
 }
 
 /**
@@ -171,7 +182,12 @@ fun WifiCameraScannerScreen(
                 lanScanner.startLanScan(scope)
             }
         } else {
-            onShowMessage("Standort-Freigabe wird von Android nur für WLAN-Namen & Kamera-Hotspots verlangt.")
+            onShowMessage(
+                trNonCompose(
+                    "Standort-Freigabe wird von Android nur für WLAN-Namen & Kamera-Hotspots verlangt.",
+                    "Android requires Location permission solely to read Wi-Fi names & nearby camera hotspots."
+                )
+            )
         }
     }
 
@@ -210,19 +226,22 @@ fun WifiCameraScannerScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück zu Modulen",
+                            contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                             tint = TextPrimary
                         )
                     }
                     Column {
                         Text(
-                            text = "WLAN- & Kamera-Scanner",
+                            text = tr("WLAN- & Kamera-Scanner", "Wi-Fi & Camera Scanner"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "IP-Kameras · Hotspots · Magnetfeld · IR/Linsen",
+                            text = tr(
+                                "IP-Kameras · Hotspots · Magnetfeld · IR/Linsen",
+                                "IP Cameras · Hotspots · EMF · IR/Lens Glint"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = ScannerSkyBlue
                         )
@@ -243,7 +262,7 @@ fun WifiCameraScannerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FlashOn,
-                        contentDescription = "Sofort-Wechsel",
+                        contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -266,6 +285,7 @@ fun WifiCameraScannerScreen(
                     RoomScannerTab.CAMERA_HOTSPOTS -> scanState.nearbyHotspots.count { it.risk != HotspotRisk.NORMAL_AP }
                     RoomScannerTab.OFFLINE_CHECK -> 0
                 }
+                val tabLabel = tab.localizedTitle()
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -281,7 +301,7 @@ fun WifiCameraScannerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (badgeCount > 0) "${tab.title} ($badgeCount)" else tab.title,
+                        text = if (badgeCount > 0) "$tabLabel ($badgeCount)" else tabLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isSelected) Color(0xFF041418) else TextPrimary,
                         fontWeight = FontWeight.Bold,
@@ -325,7 +345,12 @@ fun WifiCameraScannerScreen(
                 },
                 onRefresh = {
                     val found = lanScanner.scanNearbyCameraHotspots()
-                    onShowMessage("${found.size} WLAN-Hotspots in Umgebung geprüft.")
+                    onShowMessage(
+                        trNonCompose(
+                            "${found.size} WLAN-Hotspots in Umgebung geprüft.",
+                            "Checked ${found.size} nearby Wi-Fi hotspots."
+                        )
+                    )
                 }
             )
 
@@ -399,18 +424,29 @@ private fun WifiLanDevicesTab(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = scanState.statusText,
+                        text = scanState.statusText.ifBlank {
+                            tr("Bereit für WLAN- & Kamera-Scan", "Ready for Wi-Fi & Camera Scan")
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     val wifiMeta = scanState.wifiInfo?.let { info ->
                         if (info.isWifiConnected) {
-                            "WLAN: ${info.ssid ?: "Verbunden"} · Eigene IP: ${info.localIpv4 ?: "–"}"
+                            tr(
+                                "WLAN: ${info.ssid ?: "Verbunden"} · Eigene IP: ${info.localIpv4 ?: "–"}",
+                                "Wi-Fi: ${info.ssid ?: "Connected"} · Local IP: ${info.localIpv4 ?: "–"}"
+                            )
                         } else {
-                            "Kein WLAN aktiv – verbinde dich mit dem zu prüfenden WLAN."
+                            tr(
+                                "Kein WLAN aktiv – verbinde dich mit dem zu prüfenden WLAN.",
+                                "No Wi-Fi active — connect to the Wi-Fi network you want to inspect."
+                            )
                         }
-                    } ?: "Prüft alle Geräte im aktuellen WLAN auf RTSP-Streams, Kamera-Ports (554/34567/37777/8000), UPnP & mDNS."
+                    } ?: tr(
+                        "Prüft alle Geräte im aktuellen WLAN auf RTSP-Streams, Kamera-Ports (554/34567/37777/8000), UPnP & mDNS.",
+                        "Scans all devices on the current Wi-Fi for RTSP streams, camera ports (554/34567/37777/8000), UPnP & mDNS."
+                    )
                     Text(
                         text = wifiMeta,
                         style = MaterialTheme.typography.labelMedium,
@@ -460,7 +496,11 @@ private fun WifiLanDevicesTab(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (scanState.isScanning) "Scan stoppen" else "WLAN jetzt scannen",
+                        text = if (scanState.isScanning) {
+                            tr("Scan stoppen", "Stop Scan")
+                        } else {
+                            tr("WLAN jetzt scannen", "Scan Wi-Fi Now")
+                        },
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -482,7 +522,10 @@ private fun WifiLanDevicesTab(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = "Optional: WLAN-Namen & Kamera-Hotspots freigeben",
+                        text = tr(
+                            "Optional: WLAN-Namen & Kamera-Hotspots freigeben",
+                            "Optional: Allow Wi-Fi Names & Camera Hotspots"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = CyberCyan
                     )
@@ -497,19 +540,19 @@ private fun WifiLanDevicesTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SummaryStatChip(
-                    label = "Kameras",
+                    label = tr("Kameras", "Cameras"),
                     count = camCount,
                     accent = if (camCount > 0) PanicCrimson else ShieldEmerald,
                     modifier = Modifier.weight(1f)
                 )
                 SummaryStatChip(
-                    label = "Prüfen/IoT",
+                    label = tr("Prüfen/IoT", "Inspect/IoT"),
                     count = iotCount,
                     accent = if (iotCount > 0) AmberWarning else TextMuted,
                     modifier = Modifier.weight(1f)
                 )
                 SummaryStatChip(
-                    label = "Gesamt",
+                    label = tr("Gesamt", "Total"),
                     count = scanState.devices.size,
                     accent = ScannerSkyBlue,
                     modifier = Modifier.weight(1f)
@@ -532,7 +575,10 @@ private fun WifiLanDevicesTab(
             ) {
                 Icon(Icons.Default.Devices, contentDescription = null, tint = ScannerSkyBlue, modifier = Modifier.size(22.dp))
                 Text(
-                    text = "Tippe auf „WLAN jetzt scannen“, um alle Geräte im verbundenen WLAN (z. B. Hotel, Airbnb, Wohnung) zu finden und auf IP-Kameras & Videostreams zu prüfen. Funktioniert auch bei aktivem Sunglasses DNS-Schild!",
+                    text = tr(
+                        "Tippe auf „WLAN jetzt scannen“, um alle Geräte im verbundenen WLAN (z. B. Hotel, Airbnb, Wohnung) zu finden und auf IP-Kameras & Videostreams zu prüfen. Funktioniert auch bei aktivem Sunglasses DNS-Schild!",
+                        "Tap \"Scan Wi-Fi Now\" to discover all devices on your connected Wi-Fi (e.g. hotel, Airbnb, apartment) and inspect them for IP cameras & video streams. Works even while Sunglasses DNS Shield is active!"
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -541,7 +587,10 @@ private fun WifiLanDevicesTab(
 
         // Honest technical note about Hotel AP Isolation
         Text(
-            text = "Hinweis: Manche Hotel-WLANs trennen Geräte per „Client Isolation“, sodass dort nur Router & dein Handy sichtbar sind. Prüfe in Hotels deshalb zusätzlich die Tabs „Hotspots“ und „Offline-Check“ (Magnetfeld + Linsen-Sucher).",
+            text = tr(
+                "Hinweis: Manche Hotel-WLANs trennen Geräte per „Client Isolation“, sodass dort nur Router & dein Handy sichtbar sind. Prüfe in Hotels deshalb zusätzlich die Tabs „Hotspots“ und „Offline-Check“ (Magnetfeld + Linsen-Sucher).",
+                "Note: Some hotel Wi-Fi networks enforce \"Client Isolation\", showing only the router and your phone. In hotels, also check the \"Hotspots\" and \"Offline Check\" tabs (EMF + Lens Glint Finder)."
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = TextMuted
         )
@@ -672,14 +721,14 @@ private fun LanDeviceCard(device: DiscoveredLanDevice) {
                         WifiCameraClassifier.PORT_LABELS[port] ?: "Port $port"
                     }
                     Text(
-                        text = "Offene Ports: $portsText",
+                        text = tr("Offene Ports: $portsText", "Open Ports: $portsText"),
                         style = MaterialTheme.typography.labelSmall,
                         color = CyberCyan
                     )
                 }
                 if (!device.bannerSummary.isNullOrBlank()) {
                     Text(
-                        text = "Signatur: ${device.bannerSummary}",
+                        text = tr("Signatur: ${device.bannerSummary}", "Signature: ${device.bannerSummary}"),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted
                     )
@@ -720,16 +769,22 @@ private fun CameraHotspotsTab(
         ) {
             Text(
                 text = if (suspiciousCount > 0) {
-                    "$suspiciousCount verdächtige(r) Kamera-Hotspot(s) gefunden!"
+                    tr(
+                        "$suspiciousCount verdächtige(r) Kamera-Hotspot(s) gefunden!",
+                        "$suspiciousCount suspicious camera hotspot(s) found!"
+                    )
                 } else {
-                    "Eigenständige Kamera-Hotspots prüfen"
+                    tr("Eigenständige Kamera-Hotspots prüfen", "Check Standalone Camera Hotspots")
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Viele Mini-Spionagekameras (z. B. V380, LookCam, HDWiFiCam, ESP32) senden ein eigenes WLAN-Signal direkt im Raum – auch wenn sie NICHT mit dem Hotel-Router verbunden sind.",
+                text = tr(
+                    "Viele Mini-Spionagekameras (z. B. V380, LookCam, HDWiFiCam, ESP32) senden ein eigenes WLAN-Signal direkt im Raum – auch wenn sie NICHT mit dem Hotel-Router verbunden sind.",
+                    "Many mini spy cameras (e.g. V380, LookCam, HDWiFiCam, ESP32) broadcast their own Wi-Fi hotspot directly in the room — even when NOT connected to the hotel router."
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
@@ -741,7 +796,10 @@ private fun CameraHotspotsTab(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ScannerSkyBlue, contentColor = Color(0xFF041418))
                 ) {
-                    Text("Standort für WLAN-Hotspot-Scan erlauben", fontWeight = FontWeight.Bold)
+                    Text(
+                        tr("Standort für WLAN-Hotspot-Scan erlauben", "Allow Location for Wi-Fi Hotspot Scan"),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             } else {
                 Button(
@@ -752,7 +810,7 @@ private fun CameraHotspotsTab(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Umgebungs-Hotspots neu scannen", fontWeight = FontWeight.Bold)
+                    Text(tr("Umgebungs-Hotspots neu scannen", "Rescan Nearby Hotspots"), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -770,7 +828,10 @@ private fun CameraHotspotsTab(
             ) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldEmerald, modifier = Modifier.size(22.dp))
                 Text(
-                    text = "Noch keine WLAN-Scan-Ergebnisse vorhanden. Tippe oben auf „Umgebungs-Hotspots neu scannen“ (WLAN am Handy muss an sein).",
+                    text = tr(
+                        "Noch keine WLAN-Scan-Ergebnisse vorhanden. Tippe oben auf „Umgebungs-Hotspots neu scannen“ (WLAN am Handy muss an sein).",
+                        "No Wi-Fi scan results yet. Tap \"Rescan Nearby Hotspots\" above (make sure phone Wi-Fi is turned on)."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -805,7 +866,7 @@ private fun CameraHotspotsTab(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "${ap.bssid} · ${if (ap.frequencyMhz >= 5000) "5 GHz" else "2,4 GHz"} · ${ap.rssi} dBm",
+                                text = "${ap.bssid} · ${if (ap.frequencyMhz >= 5000) "5 GHz" else tr("2,4 GHz", "2.4 GHz")} · ${ap.rssi} dBm",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted
                             )
@@ -849,6 +910,8 @@ private fun OfflineCameraCheckTab(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lang = LocalAppLang.current
+    val activeLocale = AppI18n.activeLocale(lang)
 
     // 1. Real 3-Axis Magnetometer Sensor (EMF / hidden electronics detector)
     var magneticFieldUt by remember { mutableFloatStateOf(0f) }
@@ -917,7 +980,12 @@ private fun OfflineCameraCheckTab(
         if (granted) {
             cameraFinderActive = true
         } else {
-            onShowMessage("Kamera-Berechtigung erforderlich für den Linsen- & IR-Sucher.")
+            onShowMessage(
+                trNonCompose(
+                    "Kamera-Berechtigung erforderlich für den Linsen- & IR-Sucher.",
+                    "Camera permission required for the Lens & IR Finder."
+                )
+            )
         }
     }
 
@@ -948,7 +1016,12 @@ private fun OfflineCameraCheckTab(
                         runCatching { cam.cameraControl.enableTorch(false) }
                     }
                 } catch (_: Exception) {
-                    onShowMessage("Kamera-Sucher konnte nicht gestartet werden.")
+                    onShowMessage(
+                        trNonCompose(
+                            "Kamera-Sucher konnte nicht gestartet werden.",
+                            "Could not start camera finder."
+                        )
+                    )
                 }
             },
             ContextCompat.getMainExecutor(context)
@@ -1003,13 +1076,16 @@ private fun OfflineCameraCheckTab(
                 Icon(Icons.Default.Sensors, contentDescription = null, tint = magColor, modifier = Modifier.size(26.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Magnetfeld- & Elektronik-Detektor",
+                        text = tr("Magnetfeld- & Elektronik-Detektor", "EMF & Electronics Detector"),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Findet versteckte Offline-Kameras & Wanzen (SD-Karte/SIM) hinter Spiegeln, Rauchmeldern, Weckern & Steckdosen.",
+                        text = tr(
+                            "Findet versteckte Offline-Kameras & Wanzen (SD-Karte/SIM) hinter Spiegeln, Rauchmeldern, Weckern & Steckdosen.",
+                            "Detects hidden offline cameras & bugs (SD card/SIM) behind mirrors, smoke detectors, alarm clocks & outlets."
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -1018,7 +1094,10 @@ private fun OfflineCameraCheckTab(
 
             if (!sensorAvailable) {
                 Text(
-                    text = "Kein Magnetometer-Sensor auf diesem Gerät verfügbar.",
+                    text = tr(
+                        "Kein Magnetometer-Sensor auf diesem Gerät verfügbar.",
+                        "No magnetometer sensor available on this device."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AmberWarning
                 )
@@ -1030,15 +1109,15 @@ private fun OfflineCameraCheckTab(
                 ) {
                     Column {
                         Text(
-                            text = String.format(Locale.GERMANY, "%.0f µT", magneticFieldUt),
+                            text = String.format(activeLocale, "%.0f µT", magneticFieldUt),
                             style = MaterialTheme.typography.headlineMedium,
                             color = magColor,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             text = String.format(
-                                Locale.GERMANY,
-                                "Abweichung: +%.0f µT · Peak: +%.0f µT",
+                                activeLocale,
+                                tr("Abweichung: +%.0f µT · Peak: +%.0f µT", "Delta: +%.0f µT · Peak: +%.0f µT"),
                                 deltaUt,
                                 peakDeltaUt
                             ),
@@ -1051,11 +1130,16 @@ private fun OfflineCameraCheckTab(
                         onClick = {
                             baselineUt = magneticFieldUt
                             peakDeltaUt = 0f
-                            onShowMessage("Magnet-Nullpunkt auf aktuelle Raum-Basis kalibriert.")
+                            onShowMessage(
+                                trNonCompose(
+                                    "Magnet-Nullpunkt auf aktuelle Raum-Basis kalibriert.",
+                                    "Magnetic baseline calibrated to current room level."
+                                )
+                            )
                         },
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Nullpunkt setzen", style = MaterialTheme.typography.labelMedium)
+                        Text(tr("Nullpunkt setzen", "Zero Baseline"), style = MaterialTheme.typography.labelMedium)
                     }
                 }
 
@@ -1071,9 +1155,18 @@ private fun OfflineCameraCheckTab(
 
                 Text(
                     text = when {
-                        deltaUt >= 55f -> "STARKER AUSSCHLAG! Objekt genau untersuchen (Elektronik, Spule oder Magnet erkannt)."
-                        deltaUt >= 28f -> "Erhöhtes Magnetfeld – langsam näher heranführen."
-                        else -> "Normaler Raumwert. Fahre langsam (1–3 cm Abstand) mit der oberen Handykante über verdächtige Stellen."
+                        deltaUt >= 55f -> tr(
+                            "STARKER AUSSCHLAG! Objekt genau untersuchen (Elektronik, Spule oder Magnet erkannt).",
+                            "STRONG SPIKE! Inspect object closely (electronics, coil, or magnet detected)."
+                        )
+                        deltaUt >= 28f -> tr(
+                            "Erhöhtes Magnetfeld – langsam näher heranführen.",
+                            "Elevated magnetic field — move slowly closer."
+                        )
+                        else -> tr(
+                            "Normaler Raumwert. Fahre langsam (1–3 cm Abstand) mit der oberen Handykante über verdächtige Stellen.",
+                            "Normal room baseline. Sweep slowly (1–3 cm distance) with the top edge of your phone over suspect spots."
+                        )
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = magColor,
@@ -1081,7 +1174,10 @@ private fun OfflineCameraCheckTab(
                 )
 
                 Text(
-                    text = "Galaxy-Z-Flip-Tipp: Aufgeklappt in der Raummitte auf „Nullpunkt setzen“ tippen (Scharnier-Magnete werden so herausgerechnet) und dann mit dem oberen Rand scannen. Hinweis: Auch normale Metallschrauben/Lautsprecher lösen aus.",
+                    text = tr(
+                        "Galaxy-Z-Flip-Tipp: Aufgeklappt in der Raummitte auf „Nullpunkt setzen“ tippen (Scharnier-Magnete werden so herausgerechnet) und dann mit dem oberen Rand scannen. Hinweis: Auch normale Metallschrauben/Lautsprecher lösen aus.",
+                        "Galaxy Z Flip Tip: Unfolded in the center of the room, tap \"Zero Baseline\" (cancels hinge magnets) and scan using the top edge. Note: Normal metal screws or speakers also trigger readings."
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted
                 )
@@ -1105,13 +1201,16 @@ private fun OfflineCameraCheckTab(
                 Icon(Icons.Default.Videocam, contentDescription = null, tint = ScannerSkyBlue, modifier = Modifier.size(26.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Linsen-Reflexions- & Infrarot-Sucher",
+                        text = tr("Linsen-Reflexions- & Infrarot-Sucher", "Lens-Glint & Infrared Finder"),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Spürt winzige Kameralinsen per Blitz-Reflexion (Rückkamera 2×) oder 850-nm-Nachtsicht-LEDs im Dunkeln (Frontkamera) auf.",
+                        text = tr(
+                            "Spürt winzige Kameralinsen per Blitz-Reflexion (Rückkamera 2×) oder 850-nm-Nachtsicht-LEDs im Dunkeln (Frontkamera) auf.",
+                            "Spots tiny camera lenses via torch glint (rear camera 2×) or 850nm night-vision IR LEDs in darkness (front camera)."
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -1137,7 +1236,7 @@ private fun OfflineCameraCheckTab(
                 ) {
                     Icon(Icons.Default.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Linsen- & IR-Sucher starten", fontWeight = FontWeight.Bold)
+                    Text(tr("Linsen- & IR-Sucher starten", "Launch Lens & IR Finder"), fontWeight = FontWeight.Bold)
                 }
             } else {
                 // Live CameraX Preview with High-Contrast Targeting Reticle
@@ -1192,9 +1291,9 @@ private fun OfflineCameraCheckTab(
 
                     Text(
                         text = if (useFrontCameraForIr) {
-                            "IR-NACHTSICHT (FRONTKAMERA)"
+                            tr("IR-NACHTSICHT (FRONTKAMERA)", "IR NIGHT-VISION (FRONT CAM)")
                         } else {
-                            "LINSEN-GLINT (2× ZOOM + LICHT)"
+                            tr("LINSEN-GLINT (2× ZOOM + LICHT)", "LENS GLINT (2× ZOOM + TORCH)")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
@@ -1220,7 +1319,11 @@ private fun OfflineCameraCheckTab(
                         Icon(Icons.Default.Cameraswitch, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = if (useFrontCameraForIr) "Rück-Kamera (Glint)" else "Front-Kamera (IR)",
+                            text = if (useFrontCameraForIr) {
+                                tr("Rück-Kamera (Glint)", "Rear Cam (Glint)")
+                            } else {
+                                tr("Front-Kamera (IR)", "Front Cam (IR)")
+                            },
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -1232,7 +1335,7 @@ private fun OfflineCameraCheckTab(
                         ) {
                             Icon(
                                 imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
-                                contentDescription = "Blitzlicht",
+                                contentDescription = tr("Blitzlicht", "Flashlight"),
                                 tint = if (torchEnabled) AmberWarning else TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -1250,15 +1353,21 @@ private fun OfflineCameraCheckTab(
                         },
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Icon(Icons.Default.Stop, contentDescription = "Stoppen", tint = PanicCrimson, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Stop, contentDescription = tr("Stoppen", "Stop"), tint = PanicCrimson, modifier = Modifier.size(18.dp))
                     }
                 }
 
                 Text(
                     text = if (useFrontCameraForIr) {
-                        "Raum komplett abdunkeln und langsam schwenken: 850-nm-Infrarot-LEDs leuchten oft als heller weiß-violetter Punkt auf (sofort testbar mit jeder TV-Fernbedienung!)."
+                        tr(
+                            "Raum komplett abdunkeln und langsam schwenken: 850-nm-Infrarot-LEDs leuchten oft als heller weiß-violetter Punkt auf (sofort testbar mit jeder TV-Fernbedienung!).",
+                            "Darken the room completely and pan slowly: 850nm infrared LEDs often glow as a bright white-violet dot (instantly testable with any TV remote!)."
+                        )
                     } else {
-                        "Licht dimmen und langsam aus verschiedenen Winkeln scannen: Winzige Kameralinsen blitzen als klarer heller Lichtpunkt zurück."
+                        tr(
+                            "Licht dimmen und langsam aus verschiedenen Winkeln scannen: Winzige Kameralinsen blitzen als klarer heller Lichtpunkt zurück.",
+                            "Dim the lights and scan slowly from different angles: tiny camera lenses glint back as a sharp bright pinpoint."
+                        )
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberCyan,

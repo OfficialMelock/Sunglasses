@@ -25,6 +25,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +41,9 @@ import com.officialmelock.sunglasses.browser.AdBlockerEngine
 import com.officialmelock.sunglasses.browser.BrowserTabStore
 import com.officialmelock.sunglasses.data.BookmarkRepository
 import com.officialmelock.sunglasses.data.SecureNotesRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
 import com.officialmelock.sunglasses.modules.ModuleId
 import com.officialmelock.sunglasses.security.AuthManager
 import com.officialmelock.sunglasses.security.IntruderAlertStore
@@ -67,12 +72,15 @@ import com.officialmelock.sunglasses.ui.vault.VaultScreen
 import com.officialmelock.sunglasses.vault.VaultRepository
 import kotlinx.coroutines.launch
 
-enum class SunglassesTab(val label: String, val icon: ImageVector) {
-    MODULES("Module", Icons.Default.GridView),
-    BROWSER("Browser", Icons.Default.Public),
-    VAULT("Vault", Icons.Default.EnhancedEncryption),
-    BOOKMARKS("Links", Icons.Default.Bookmark),
-    SETTINGS("Optionen", Icons.Default.Settings)
+enum class SunglassesTab(val labelDe: String, val labelEn: String, val icon: ImageVector) {
+    MODULES("Module", "Modules", Icons.Default.GridView),
+    BROWSER("Browser", "Browser", Icons.Default.Public),
+    VAULT("Vault", "Vault", Icons.Default.EnhancedEncryption),
+    BOOKMARKS("Links", "Links", Icons.Default.Bookmark),
+    SETTINGS("Optionen", "Settings", Icons.Default.Settings);
+
+    @Composable
+    fun localizedLabel(): String = tr(labelDe, labelEn)
 }
 
 private enum class ActiveSubModule {
@@ -105,22 +113,27 @@ fun SunglassesApp(
     onQuickSwitchTriggered: () -> Unit,
     onActiveWebViewChanged: (WebView?) -> Unit
 ) {
-    if (!isUnlocked) {
-        // Strict lock gate: no module, browser, vault, bookmark, or settings composable is mounted while locked
-        LockScreen(
-            authManager = authManager,
-            securityPreferences = securityPreferences,
-            vaultRepository = vaultRepository,
-            intruderAlertStore = intruderAlertStore,
-            silentEmailConfigStore = silentEmailConfigStore,
-            onUnlocked = onUnlocked
-        )
-        return
+    val settings by securityPreferences.settings.collectAsState()
+    val activeLang = AppI18n.resolveLang(settings.appLanguage)
+    SideEffect {
+        AppI18n.setActiveLang(activeLang)
     }
 
-    val settings by securityPreferences.settings.collectAsState()
+    CompositionLocalProvider(LocalAppLang provides activeLang) {
+        if (!isUnlocked) {
+            // Strict lock gate: no module, browser, vault, bookmark, or settings composable is mounted while locked
+            LockScreen(
+                authManager = authManager,
+                securityPreferences = securityPreferences,
+                vaultRepository = vaultRepository,
+                intruderAlertStore = intruderAlertStore,
+                silentEmailConfigStore = silentEmailConfigStore,
+                onUnlocked = onUnlocked
+            )
+            return@CompositionLocalProvider
+        }
 
-    // Start on the Module Hub list (NOT straight into the browser!)
+        // Start on the Module Hub list (NOT straight into the browser!)
     var selectedTab by remember(isDecoyMode) { mutableStateOf(SunglassesTab.MODULES) }
     var activeSubModule by remember(isDecoyMode) { mutableStateOf(ActiveSubModule.NONE) }
     var hasOpenedBrowserInSession by remember(isDecoyMode) { mutableStateOf(false) }
@@ -214,6 +227,7 @@ fun SunglassesApp(
                     ) {
                         SunglassesTab.entries.forEach { tab ->
                             val selected = selectedTab == tab
+                            val tabLabel = tab.localizedLabel()
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = {
@@ -228,10 +242,10 @@ fun SunglassesApp(
                                 icon = {
                                     Icon(
                                         imageVector = tab.icon,
-                                        contentDescription = tab.label
+                                        contentDescription = tabLabel
                                     )
                                 },
-                                label = { Text(tab.label) },
+                                label = { Text(tabLabel) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = CyberCyan,
                                     selectedTextColor = CyberCyan,
@@ -413,5 +427,6 @@ fun SunglassesApp(
                     .padding(end = 12.dp, bottom = panicBottomPadding)
             )
         }
+    }
     }
 }

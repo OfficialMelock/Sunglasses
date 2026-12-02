@@ -14,6 +14,8 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.vault.ExifMetadataCleaner
 import com.officialmelock.sunglasses.vault.VaultMediaType
 import com.officialmelock.sunglasses.vault.VaultRepository
@@ -113,13 +115,16 @@ object IntruderSelfieCapturer {
                                     try {
                                         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT)
                                             .format(Date())
-                                        val fileName = "Einbrecher_$stamp.jpg"
+                                        val fileName = trNonCompose("Einbrecher_$stamp.jpg", "Intruder_$stamp.jpg")
                                         val saved = vaultRepository.saveEncryptedStream(
                                             inputStream = ByteArrayInputStream(cleanBytes),
                                             displayName = fileName,
                                             mediaType = VaultMediaType.IMAGE,
                                             mimeType = "image/jpeg",
-                                            sourceLabel = "Einbrecher-Alarm ($failedAttempts Fehlversuche)",
+                                            sourceLabel = trNonCompose(
+                                                "Einbrecher-Alarm ($failedAttempts Fehlversuche)",
+                                                "Intruder Alert ($failedAttempts failed attempts)"
+                                            ),
                                             folder = VaultRepository.FOLDER_INTRUDER_LOG
                                         )
 
@@ -202,24 +207,51 @@ object IntruderSelfieCapturer {
     ): String {
         if (!config.enabled || !config.isComplete) return ""
 
-        val nowText = SimpleDateFormat("dd.MM.yyyy 'um' HH:mm:ss 'Uhr'", Locale.GERMANY).format(Date())
+        val nowText = if (AppI18n.isGerman()) {
+            SimpleDateFormat("dd.MM.yyyy 'um' HH:mm:ss 'Uhr'", Locale.GERMANY).format(Date())
+        } else {
+            SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss", Locale.US).format(Date())
+        }
         val deviceInfo = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})"
-        val subject = "⚠️ Sunglasses Einbrecher-Alarm ($nowText)"
+        val subject = trNonCompose(
+            "⚠️ Sunglasses Einbrecher-Alarm ($nowText)",
+            "⚠️ Sunglasses Intruder Alert ($nowText)"
+        )
         val body = buildString {
-            appendLine("⚠️ SUNGLASSES SICHERHEITS-ALARM")
+            appendLine(trNonCompose("⚠️ SUNGLASSES SICHERHEITS-ALARM", "⚠️ SUNGLASSES SECURITY ALERT"))
             appendLine()
-            appendLine("Jemand hat versucht, deine Sunglasses App mit einem falschen Passwort zu entsperren.")
+            appendLine(
+                trNonCompose(
+                    "Jemand hat versucht, deine Sunglasses App mit einem falschen Passwort zu entsperren.",
+                    "Someone tried to unlock your Sunglasses app using an incorrect password."
+                )
+            )
             appendLine()
-            appendLine("• Zeitpunkt: $nowText")
-            appendLine("• Fehlgeschlagene Versuche: $failedAttempts")
-            appendLine("• Gerät: $deviceInfo")
+            appendLine(trNonCompose("• Zeitpunkt: $nowText", "• Time: $nowText"))
+            appendLine(trNonCompose("• Fehlgeschlagene Versuche: $failedAttempts", "• Failed attempts: $failedAttempts"))
+            appendLine(trNonCompose("• Gerät: $deviceInfo", "• Device: $deviceInfo"))
             if (jpegBytes != null && fileName != null) {
-                appendLine("• Beweisfoto: Im Anhang ($fileName) sowie verschlüsselt im Vault-Ordner 'Einbrecher-Log'.")
+                appendLine(
+                    trNonCompose(
+                        "• Beweisfoto: Im Anhang ($fileName) sowie verschlüsselt im Vault-Ordner 'Einbrecher-Log'.",
+                        "• Evidence photo: Attached ($fileName) and saved encrypted in Vault folder 'Intruder Log'."
+                    )
+                )
             } else {
-                appendLine("• Beweisfoto: Frontkamera konnte in diesem Moment nicht ausgelöst werden.")
+                appendLine(
+                    trNonCompose(
+                        "• Beweisfoto: Frontkamera konnte in diesem Moment nicht ausgelöst werden.",
+                        "• Evidence photo: Front camera could not be triggered at this moment."
+                    )
+                )
             }
             appendLine()
-            appendLine("— Automatisch & lautlos gesendet von Sunglasses (OfficialMelock)")
+            appendLine(
+                trNonCompose(
+                    "— Automatisch & lautlos gesendet von Sunglasses (OfficialMelock)",
+                    "— Sent automatically & silently by Sunglasses (OfficialMelock)"
+                )
+            )
         }
 
         val result = SilentEmailSender.sendEmail(
@@ -230,8 +262,18 @@ object IntruderSelfieCapturer {
             attachmentJpegBytes = jpegBytes
         )
         return result.fold(
-            onSuccess = { "✓ Foto automatisch & still per E-Mail an ${config.effectiveRecipient} gesendet" },
-            onFailure = { err -> "E-Mail-Versand fehlgeschlagen: ${err.message?.take(80) ?: "Keine Verbindung"}" }
+            onSuccess = {
+                trNonCompose(
+                    "✓ Foto automatisch & still per E-Mail an ${config.effectiveRecipient} gesendet",
+                    "✓ Photo sent silently via email to ${config.effectiveRecipient}"
+                )
+            },
+            onFailure = { err ->
+                trNonCompose(
+                    "E-Mail-Versand fehlgeschlagen: ${err.message?.take(80) ?: "Keine Verbindung"}",
+                    "Email delivery failed: ${err.message?.take(80) ?: "No connection"}"
+                )
+            }
         )
     }
 }

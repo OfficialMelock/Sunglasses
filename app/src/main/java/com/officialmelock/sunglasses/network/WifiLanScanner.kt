@@ -12,6 +12,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,7 @@ data class WifiScanState(
     val isScanning: Boolean = false,
     val scannedHosts: Int = 0,
     val totalHosts: Int = 0,
-    val statusText: String = "Bereit für WLAN- & Kamera-Scan",
+    val statusText: String = "",
     val wifiInfo: WifiLanContextInfo? = null,
     val devices: List<DiscoveredLanDevice> = emptyList(),
     val nearbyHotspots: List<NearbyWifiHotspot> = emptyList(),
@@ -175,18 +176,25 @@ class WifiLanScanner(context: Context) {
                 isScanning = false,
                 wifiInfo = wifiInfo,
                 nearbyHotspots = hotspots,
-                statusText = "Kein aktives WLAN verbunden",
-                errorMessage = "Verbinde dich zuerst mit dem WLAN, das du auf versteckte Kameras & Geräte prüfen möchtest."
+                statusText = trNonCompose("Kein aktives WLAN verbunden", "No active Wi-Fi connected"),
+                errorMessage = trNonCompose(
+                    "Verbinde dich zuerst mit dem WLAN, das du auf versteckte Kameras & Geräte prüfen möchtest.",
+                    "Connect to the Wi-Fi network you want to inspect for hidden cameras & devices first."
+                )
             )
             return
         }
 
         val hosts = WifiCameraClassifier.buildSubnetHosts(wifiInfo.localIpv4, wifiInfo.prefixLength)
+        val ssidLabel = wifiInfo.ssid ?: trNonCompose("WLAN", "Wi-Fi")
         _state.value = WifiScanState(
             isScanning = true,
             scannedHosts = 0,
             totalHosts = hosts.size,
-            statusText = "Starte 4-Stufen-Scan in ${wifiInfo.ssid ?: "WLAN"} (${hosts.size} Adressen)...",
+            statusText = trNonCompose(
+                "Starte 4-Stufen-Scan in $ssidLabel (${hosts.size} Adressen)...",
+                "Starting 4-stage scan on $ssidLabel (${hosts.size} addresses)..."
+            ),
             wifiInfo = wifiInfo,
             devices = emptyList(),
             nearbyHotspots = hotspots,
@@ -274,9 +282,18 @@ class WifiLanScanner(context: Context) {
                 val camCount = sorted.count { it.risk == LanDeviceRisk.SUSPICIOUS_CAMERA }
                 val iotCount = sorted.count { it.risk == LanDeviceRisk.UNKNOWN_IOT }
                 val summary = when {
-                    camCount > 0 -> "$camCount mögliche Kamera(s) & ${sorted.size} Geräte im WLAN gefunden!"
-                    iotCount > 0 -> "${sorted.size} Geräte gefunden ($iotCount unbekannte IoT-Geräte prüfen)"
-                    else -> "${sorted.size} Geräte im WLAN gefunden – keine auffälligen IP-Kameras erkannt."
+                    camCount > 0 -> trNonCompose(
+                        "$camCount mögliche Kamera(s) & ${sorted.size} Geräte im WLAN gefunden!",
+                        "$camCount possible camera(s) & ${sorted.size} devices found on Wi-Fi!"
+                    )
+                    iotCount > 0 -> trNonCompose(
+                        "${sorted.size} Geräte gefunden ($iotCount unbekannte IoT-Geräte prüfen)",
+                        "${sorted.size} devices found (inspect $iotCount unknown IoT devices)"
+                    )
+                    else -> trNonCompose(
+                        "${sorted.size} Geräte im WLAN gefunden – keine auffälligen IP-Kameras erkannt.",
+                        "${sorted.size} devices found on Wi-Fi – no suspicious IP cameras detected."
+                    )
                 }
                 _state.value = _state.value.copy(
                     isScanning = false,
@@ -288,13 +305,13 @@ class WifiLanScanner(context: Context) {
             } catch (_: CancellationException) {
                 _state.value = _state.value.copy(
                     isScanning = false,
-                    statusText = "Scan abgebrochen."
+                    statusText = trNonCompose("Scan abgebrochen.", "Scan canceled.")
                 )
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isScanning = false,
-                    statusText = "WLAN-Scan fehlgeschlagen.",
-                    errorMessage = e.message ?: "Unbekannter Netzwerkfehler."
+                    statusText = trNonCompose("WLAN-Scan fehlgeschlagen.", "Wi-Fi scan failed."),
+                    errorMessage = e.message ?: trNonCompose("Unbekannter Netzwerkfehler.", "Unknown network error.")
                 )
             } finally {
                 stopMdnsDiscovery(activeNsdListeners)
@@ -318,7 +335,10 @@ class WifiLanScanner(context: Context) {
         _state.value = _state.value.copy(
             scannedHosts = done,
             totalHosts = total,
-            statusText = "Prüfe Netzwerk ($done / $total) · ${sorted.size} Geräte erkannt...",
+            statusText = trNonCompose(
+                "Prüfe Netzwerk ($done / $total) · ${sorted.size} Geräte erkannt...",
+                "Scanning network ($done / $total) · ${sorted.size} devices found..."
+            ),
             devices = sorted
         )
     }

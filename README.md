@@ -1,10 +1,11 @@
 # Sunglasses (Android)
 
-**Publisher:** OfficialMelock · **Version:** `4.3.0` · **License:** GNU GPL-3.0  
+**Publisher:** OfficialMelock · **Version:** `4.4.0` · **License:** GNU GPL-3.0  
 **Application ID:** `com.officialmelock.sunglasses`  
+**Languages:** English & German (`EN / DE`) with automatic OS language detection + in-app switcher  
 **Website:** [officialmelock.github.io](https://officialmelock.github.io) · **Support:** [ko-fi.com/officialmelock](https://ko-fi.com/officialmelock)
 
-Modular Android security & privacy suite built with Kotlin & Jetpack Compose (Material 3 Dark Theme) featuring **10 dedicated privacy modules** (including Wi-Fi Hidden Camera Scanner).
+Modular Android security & privacy suite built with Kotlin & Jetpack Compose (Material 3 Dark Theme) featuring **10 dedicated privacy modules** (including Wi-Fi Hidden Camera Scanner), full **English & German localization**, and dedicated **`github` / `play` distribution flavors**.
 
 
 ## Real Android 16 Screenshots & Walkthrough
@@ -27,9 +28,18 @@ Modular Android security & privacy suite built with Kotlin & Jetpack Compose (Ma
 9. **Secret Notes & BLE Tracker Radar:** Hardware-encrypted notes plus live BLE detection for hidden AirTag, SmartTag, Tile & Find My trackers.
 10. **Wi-Fi & Hidden Camera Scanner:** Detects hidden IP cameras on Wi-Fi (`RTSP`/`ONVIF`/`UPnP`), camera hotspots, plus offline magnetometer & optical/IR lens checks.
 
-## Build from Source
+## Distribution Flavors & Build from Source
+Sunglasses defines two Gradle product flavors (`dimension = "distribution"`):
+- **`github`** (`ENABLE_EXTERNAL_DONATIONS = true`): GitHub direct-release build including the optional Ko-fi support button in Settings.
+- **`play`** (`ENABLE_EXTERNAL_DONATIONS = false`): Google Play Store build with external donation links hidden to comply with Google Play Payments Policy.
+
 ```powershell
-.\gradlew.bat testDebugUnitTest assembleRelease
+# Run JVM unit tests (github flavor)
+.\gradlew.bat testGithubDebugUnitTest
+
+# Build release APKs / bundles per distribution flavor
+.\gradlew.bat assembleGithubRelease
+.\gradlew.bat assemblePlayRelease
 ```
 *(Configure your own Android signing keystore locally before building signed release APKs — never commit keystores to Git.)*
 

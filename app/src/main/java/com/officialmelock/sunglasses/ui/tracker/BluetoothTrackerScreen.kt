@@ -82,6 +82,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.BleTrackerClassifier
 import com.officialmelock.sunglasses.security.BleTrackerScanner
 import com.officialmelock.sunglasses.security.DetectedBleTracker
@@ -165,12 +168,22 @@ fun BluetoothTrackerScreen(
         hasPermissions = granted
         if (granted) {
             if (!scanner.isBluetoothEnabled()) {
-                onShowMessage("Bitte schalte Bluetooth ein, um nach Trackern zu scannen.")
+                onShowMessage(
+                    trNonCompose(
+                        "Bitte schalte Bluetooth ein, um nach Trackern zu scannen.",
+                        "Please turn on Bluetooth to scan for trackers."
+                    )
+                )
             } else {
                 scanner.startScan()
             }
         } else {
-            onShowMessage("Bluetooth- & Standort-Freigabe nötig (nur für ungefilterten BLE-Scan, kein GPS-Tracking!).")
+            onShowMessage(
+                trNonCompose(
+                    "Bluetooth- & Standort-Freigabe nötig (nur für ungefilterten BLE-Scan, kein GPS-Tracking!).",
+                    "Bluetooth & Location permission required (only for unfiltered BLE scanning — no GPS tracking!)."
+                )
+            )
         }
     }
 
@@ -250,22 +263,32 @@ fun BluetoothTrackerScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück",
+                            contentDescription = tr("Zurück", "Back"),
                             tint = TextPrimary
                         )
                     }
                     Column {
                         Text(
-                            text = if (homingTracker != null) "Präzisions-Aufspürmodus" else "Bluetooth-Tracker-Scanner",
+                            text = if (homingTracker != null) {
+                                tr("Präzisions-Aufspürmodus", "Precision Homing Mode")
+                            } else {
+                                tr("Bluetooth-Tracker-Scanner", "Bluetooth Tracker Scanner")
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (homingTracker != null) {
-                                "${homingTracker.brand.displayName} · Live-Geigerzähler"
+                                tr(
+                                    "${homingTracker.brand.displayName} · Live-Geigerzähler",
+                                    "${homingTracker.brand.displayName} · Live Geiger Counter"
+                                )
                             } else {
-                                "AirTag · SmartTag · Tile · Google Find My (Präzisions-Filter)"
+                                tr(
+                                    "AirTag · SmartTag · Tile · Google Find My (Präzisions-Filter)",
+                                    "AirTag · SmartTag · Tile · Google Find My (Precision Filter)"
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = TrackerOrange
@@ -287,7 +310,7 @@ fun BluetoothTrackerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FlashOn,
-                        contentDescription = "Sofort-Wechsel",
+                        contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -367,10 +390,19 @@ fun BluetoothTrackerScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when {
-                                highAlertCount > 0 -> "$highAlertCount auffällige(r) Tracker erkannt!"
-                                activeTrackers.isNotEmpty() -> "${activeTrackers.size} Ortungs-Tracker in deiner Nähe"
-                                isScanning -> "Präzisions-Radar aktiv · $totalBleSeen Signale gefiltert"
-                                else -> "Präzisions-Tracker-Radar bereit"
+                                highAlertCount > 0 -> tr(
+                                    "$highAlertCount auffällige(r) Tracker erkannt!",
+                                    "$highAlertCount suspicious tracker(s) detected!"
+                                )
+                                activeTrackers.isNotEmpty() -> tr(
+                                    "${activeTrackers.size} Ortungs-Tracker in deiner Nähe",
+                                    "${activeTrackers.size} location tracker(s) nearby"
+                                )
+                                isScanning -> tr(
+                                    "Präzisions-Radar aktiv · $totalBleSeen Signale gefiltert",
+                                    "Precision Radar active · $totalBleSeen signals filtered"
+                                )
+                                else -> tr("Präzisions-Tracker-Radar bereit", "Precision Tracker Radar Ready")
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
@@ -378,8 +410,14 @@ fun BluetoothTrackerScreen(
                         )
                         Text(
                             text = when {
-                                isScanning -> "Filtert iPhones, MacBooks, AirPods & Fast-Pair-Geräte automatisch heraus. Tippe auf 'Aufspüren' für den Live-Geigerzähler."
-                                else -> "Geglättete Signal-Filterung (Median + EMA) & BT-5.3-Extended-Scan gegen Signal-Schwankungen."
+                                isScanning -> tr(
+                                    "Filtert iPhones, MacBooks, AirPods & Fast-Pair-Geräte automatisch heraus. Tippe auf 'Aufspüren' für den Live-Geigerzähler.",
+                                    "Automatically filters out iPhones, MacBooks, AirPods & Fast Pair devices. Tap 'Locate' for the live Geiger counter."
+                                )
+                                else -> tr(
+                                    "Geglättete Signal-Filterung (Median + EMA) & BT-5.3-Extended-Scan gegen Signal-Schwankungen.",
+                                    "Smoothed signal filtering (Median + EMA) & BT 5.3 Extended Scan against RSSI jitter."
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary
@@ -399,7 +437,7 @@ fun BluetoothTrackerScreen(
                     ) {
                         Icon(Icons.Default.Bluetooth, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Bluetooth zuerst einschalten", color = CyberCyan, fontWeight = FontWeight.Bold)
+                        Text(tr("Bluetooth zuerst einschalten", "Enable Bluetooth First"), color = CyberCyan, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -415,11 +453,21 @@ fun BluetoothTrackerScreen(
                                 SystemDialogGuard.allowTransientSystemDialog(durationMs = 30_000L)
                                 permissionLauncher.launch(requiredPermissions)
                             } else if (!scanner.isBluetoothEnabled()) {
-                                onShowMessage("Bluetooth ist ausgeschaltet – bitte zuerst aktivieren.")
+                                onShowMessage(
+                                    trNonCompose(
+                                        "Bluetooth ist ausgeschaltet – bitte zuerst aktivieren.",
+                                        "Bluetooth is off — please enable it first."
+                                    )
+                                )
                             } else {
                                 val started = scanner.startScan()
                                 if (!started) {
-                                    onShowMessage("Bluetooth-Scan konnte nicht gestartet werden.")
+                                    onShowMessage(
+                                        trNonCompose(
+                                            "Bluetooth-Scan konnte nicht gestartet werden.",
+                                            "Could not start Bluetooth scan."
+                                        )
+                                    )
                                 }
                             }
                         },
@@ -437,7 +485,11 @@ fun BluetoothTrackerScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isScanning) "Scan stoppen" else "Live-Radar starten",
+                            text = if (isScanning) {
+                                tr("Scan stoppen", "Stop Scan")
+                            } else {
+                                tr("Live-Radar starten", "Start Live Radar")
+                            },
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -447,14 +499,17 @@ fun BluetoothTrackerScreen(
                             onClick = { scanner.clearResults() },
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Zurücksetzen", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Refresh, contentDescription = tr("Zurücksetzen", "Reset"), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
 
                 // Practical Galaxy Z Flip / Antenna Homing Tip
                 Text(
-                    text = "Pro-Tipp (z. B. Galaxy Z Flip 6): Gerät beim Suchen aufgeklappt lassen und am unteren Rand halten (die Bluetooth-Antenne liegt im oberen Rahmen). Langsam um 360° drehen – dein Körper schirmt das Signal ab und zeigt die Richtung.",
+                    text = tr(
+                        "Pro-Tipp (z. B. Galaxy Z Flip 6): Gerät beim Suchen aufgeklappt lassen und am unteren Rand halten (die Bluetooth-Antenne liegt im oberen Rahmen). Langsam um 360° drehen – dein Körper schirmt das Signal ab und zeigt die Richtung.",
+                        "Pro Tip (e.g. Galaxy Z Flip 6): Keep your phone unfolded and hold it near the bottom edge (Bluetooth antenna is in the top frame). Slowly turn 360° — your body shields the signal and reveals direction."
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberCyan
                 )
@@ -475,9 +530,15 @@ fun BluetoothTrackerScreen(
                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldEmerald, modifier = Modifier.size(22.dp))
                     Text(
                         text = if (isScanning) {
-                            "Bisher kein echter Ortungs-Tracker erkannt ($totalBleSeen normale Bluetooth-Geräte wie Handys/Kopfhörer/TVs sauber herausgefiltert)."
+                            tr(
+                                "Bisher kein echter Ortungs-Tracker erkannt ($totalBleSeen normale Bluetooth-Geräte wie Handys/Kopfhörer/TVs sauber herausgefiltert).",
+                                "No real location tracker detected yet ($totalBleSeen ordinary Bluetooth devices like phones/earbuds/TVs cleanly filtered out)."
+                            )
                         } else {
-                            "Starte den Live-Radar für ca. 20–30 Sekunden, um versteckte AirTags, SmartTags, Tile oder Google-Find-My-Tracker aufzuspüren."
+                            tr(
+                                "Starte den Live-Radar für ca. 20–30 Sekunden, um versteckte AirTags, SmartTags, Tile oder Google-Find-My-Tracker aufzuspüren.",
+                                "Run the Live Radar for about 20–30 seconds to detect hidden AirTags, SmartTags, Tile, or Google Find My trackers."
+                            )
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
@@ -485,7 +546,10 @@ fun BluetoothTrackerScreen(
                 }
             } else {
                 Text(
-                    text = "Erkannte Ortungs-Tracker (${activeTrackers.size})",
+                    text = tr(
+                        "Erkannte Ortungs-Tracker (${activeTrackers.size})",
+                        "Detected Location Trackers (${activeTrackers.size})"
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
@@ -506,7 +570,12 @@ fun BluetoothTrackerScreen(
                             securityPreferences.update {
                                 it.copy(ignoredTrackerIds = it.ignoredTrackerIds + tracker.address)
                             }
-                            onShowMessage("${tracker.brand.displayName} als eigener Tracker markiert.")
+                            onShowMessage(
+                                trNonCompose(
+                                    "${tracker.brand.displayName} als eigener Tracker markiert.",
+                                    "Marked ${tracker.brand.displayName} as your own tracker."
+                                )
+                            )
                         }
                     )
                 }
@@ -515,7 +584,10 @@ fun BluetoothTrackerScreen(
             // Ignored (Own) Trackers
             if (ignoredDetected.isNotEmpty()) {
                 Text(
-                    text = "Eigene / Ignorierte Tracker (${ignoredDetected.size})",
+                    text = tr(
+                        "Eigene / Ignorierte Tracker (${ignoredDetected.size})",
+                        "Own / Ignored Trackers (${ignoredDetected.size})"
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextSecondary,
                     fontWeight = FontWeight.Bold
@@ -535,7 +607,7 @@ fun BluetoothTrackerScreen(
                             securityPreferences.update {
                                 it.copy(ignoredTrackerIds = it.ignoredTrackerIds - tracker.address)
                             }
-                            onShowMessage("Tracker wird wieder überwacht.")
+                            onShowMessage(trNonCompose("Tracker wird wieder überwacht.", "Tracker is being monitored again."))
                         }
                     )
                 }
@@ -557,8 +629,9 @@ private fun PrecisionHomingView(
     onRestartScan: () -> Unit,
     onClose: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     val stale = tracker.isSignalStale(nowMs)
-    val proximity = remember(tracker.rssi, tracker.brand, tracker.txPowerDbm) {
+    val proximity = remember(tracker.rssi, tracker.brand, tracker.txPowerDbm, lang) {
         BleTrackerClassifier.estimateProximity(tracker.rssi, tracker.brand, tracker.txPowerDbm)
     }
     val animatedStrength by animateFloatAsState(
@@ -624,7 +697,11 @@ private fun PrecisionHomingView(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = if (stale) "Signal verloren (${ageSec}s)" else proximity.distanceText,
+                    text = if (stale) {
+                        tr("Signal verloren (${ageSec}s)", "Signal lost (${ageSec}s)")
+                    } else {
+                        proximity.distanceText
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
@@ -666,13 +743,19 @@ private fun PrecisionHomingView(
             ) {
                 Column {
                     Text(
-                        text = "Geglättet: ${tracker.rssi} dBm (Roh: ${tracker.rawRssi} dBm)",
+                        text = tr(
+                            "Geglättet: ${tracker.rssi} dBm (Roh: ${tracker.rawRssi} dBm)",
+                            "Smoothed: ${tracker.rssi} dBm (Raw: ${tracker.rawRssi} dBm)"
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Peak: ${tracker.peakRssi} dBm · Letztes Signal vor ${ageSec}s · ${tracker.sightingCount} Pakete",
+                        text = tr(
+                            "Peak: ${tracker.peakRssi} dBm · Letztes Signal vor ${ageSec}s · ${tracker.sightingCount} Pakete",
+                            "Peak: ${tracker.peakRssi} dBm · Last seen ${ageSec}s ago · ${tracker.sightingCount} packets"
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -681,7 +764,7 @@ private fun PrecisionHomingView(
                     onClick = onResetPeak,
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Peak 0", style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Peak 0", "Reset Peak"), style = MaterialTheme.typography.labelSmall)
                 }
             }
 
@@ -698,7 +781,10 @@ private fun PrecisionHomingView(
             )
 
             Text(
-                text = "Kurve steigt = du gehst direkt auf den Tracker zu. Kurve fällt = Richtung wechseln.",
+                text = tr(
+                    "Kurve steigt = du gehst direkt auf den Tracker zu. Kurve fällt = Richtung wechseln.",
+                    "Curve rising = walking toward the tracker. Curve falling = change direction."
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextMuted,
                 textAlign = TextAlign.Center,
@@ -723,7 +809,11 @@ private fun PrecisionHomingView(
                 Icon(Icons.Default.Vibration, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (hapticEnabled) "Geiger-Haptik AN" else "Geiger-Haptik AUS",
+                    text = if (hapticEnabled) {
+                        tr("Geiger-Haptik AN", "Geiger Haptics ON")
+                    } else {
+                        tr("Geiger-Haptik AUS", "Geiger Haptics OFF")
+                    },
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -734,7 +824,7 @@ private fun PrecisionHomingView(
             ) {
                 Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Liste")
+                Text(tr("Liste", "List"))
             }
         }
 
@@ -747,12 +837,15 @@ private fun PrecisionHomingView(
             ) {
                 Icon(Icons.Default.Radar, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Live-Scan wieder starten", fontWeight = FontWeight.Bold)
+                Text(tr("Live-Scan wieder starten", "Resume Live Scan"), fontWeight = FontWeight.Bold)
             }
         }
 
         Text(
-            text = "Hinweis: BLE-Abstandsmessung hängt von Wänden, Metall und Körperabschirmung ab. Nutze für die exakte Ortung den Trend (↑ Näher) und den Peak-Wert an Taschen, Jacken oder unter Autositzen.",
+            text = tr(
+                "Hinweis: BLE-Abstandsmessung hängt von Wänden, Metall und Körperabschirmung ab. Nutze für die exakte Ortung den Trend (↑ Näher) und den Peak-Wert an Taschen, Jacken oder unter Autositzen.",
+                "Note: BLE distance estimates depend on walls, metal, and body shielding. For pinpoint locating, follow the trend (↑ Closer) and peak RSSI near bags, jackets, or under car seats."
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = TextMuted,
             textAlign = TextAlign.Center
@@ -798,8 +891,9 @@ private fun TrackerCard(
     onStartHoming: () -> Unit,
     onToggleIgnore: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     val stale = tracker.isSignalStale(nowMs)
-    val proximity = remember(tracker.rssi, tracker.brand, tracker.txPowerDbm) {
+    val proximity = remember(tracker.rssi, tracker.brand, tracker.txPowerDbm, lang) {
         BleTrackerClassifier.estimateProximity(tracker.rssi, tracker.brand, tracker.txPowerDbm)
     }
     val animatedBar by animateFloatAsState(
@@ -815,9 +909,12 @@ private fun TrackerCard(
     val elapsedSec = ((tracker.lastSeenMs - tracker.firstSeenMs) / 1000L).coerceAtLeast(0L)
     val ageSec = ((nowMs - tracker.lastSeenMs) / 1000L).coerceAtLeast(0L)
     val durationLabel = if (elapsedSec >= 60L) {
-        "${elapsedSec / 60L} Min. ${elapsedSec % 60L} Sek."
+        tr(
+            "${elapsedSec / 60L} Min. ${elapsedSec % 60L} Sek.",
+            "${elapsedSec / 60L}m ${elapsedSec % 60L}s"
+        )
     } else {
-        "${elapsedSec} Sek."
+        tr("${elapsedSec} Sek.", "${elapsedSec}s")
     }
 
     Column(
@@ -853,7 +950,10 @@ private fun TrackerCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "ID: ${tracker.address} · ${tracker.sightingCount}× ($durationLabel · vor ${ageSec}s)",
+                        text = tr(
+                            "ID: ${tracker.address} · ${tracker.sightingCount}× ($durationLabel · vor ${ageSec}s)",
+                            "ID: ${tracker.address} · ${tracker.sightingCount}× ($durationLabel · ${ageSec}s ago)"
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextMuted
                     )
@@ -862,11 +962,11 @@ private fun TrackerCard(
 
             Text(
                 text = when {
-                    isIgnored -> "Eigener"
-                    stale -> "INAKTIV"
-                    tracker.isPersistentFollowing -> "BEGLEITET DICH"
-                    tracker.isSeparatedFromOwner -> "FREMD / GETRENNT"
-                    else -> "ERKANNT"
+                    isIgnored -> tr("Eigener", "Owned")
+                    stale -> tr("INAKTIV", "INACTIVE")
+                    tracker.isPersistentFollowing -> tr("BEGLEITET DICH", "FOLLOWING YOU")
+                    tracker.isSeparatedFromOwner -> tr("FREMD / GETRENNT", "FOREIGN / AWAY")
+                    else -> tr("ERKANNT", "DETECTED")
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
@@ -892,7 +992,11 @@ private fun TrackerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (stale) "Signal verloren (vor ${ageSec}s)" else "${proximity.label} · ${tracker.trend.label}",
+                    text = if (stale) {
+                        tr("Signal verloren (vor ${ageSec}s)", "Signal lost (${ageSec}s ago)")
+                    } else {
+                        "${proximity.label} · ${tracker.trend.label}"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = accent,
                     fontWeight = FontWeight.Bold
@@ -929,7 +1033,7 @@ private fun TrackerCard(
             ) {
                 Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Aufspüren", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(tr("Aufspüren", "Locate"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
 
             OutlinedButton(
@@ -939,7 +1043,7 @@ private fun TrackerCard(
                 Icon(Icons.Default.GppGood, contentDescription = null, tint = ShieldEmerald, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
-                    text = if (isIgnored) "Überwachen" else "Eigener",
+                    text = if (isIgnored) tr("Überwachen", "Monitor") else tr("Eigener", "Mine"),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextPrimary
                 )

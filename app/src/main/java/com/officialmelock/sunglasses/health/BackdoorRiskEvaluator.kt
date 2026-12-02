@@ -3,6 +3,7 @@
 
 package com.officialmelock.sunglasses.health
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -135,18 +136,18 @@ object BackdoorRiskEvaluator {
 
     // High-risk surveillance / persistence permissions (NOTE: RECEIVE_BOOT_COMPLETED alone is normal for keyboards & system services!)
     val SURVEILLANCE_PERMISSIONS = mapOf(
-        "android.permission.RECORD_AUDIO" to "Mikrofon",
-        "android.permission.CAMERA" to "Kamera",
-        "android.permission.ACCESS_FINE_LOCATION" to "GPS-Standort",
-        "android.permission.ACCESS_BACKGROUND_LOCATION" to "Hintergrund-Standort",
-        "android.permission.READ_SMS" to "SMS lesen",
-        "android.permission.RECEIVE_SMS" to "SMS abfangen",
-        "android.permission.READ_CALL_LOG" to "Anrufliste",
-        "android.permission.READ_CONTACTS" to "Kontakte",
-        "android.permission.SYSTEM_ALERT_WINDOW" to "Bildschirm-Overlay",
-        "android.permission.REQUEST_INSTALL_PACKAGES" to "APKs installieren (Dropper)",
-        "android.permission.BIND_ACCESSIBILITY_SERVICE" to "Bedienungshilfe",
-        "android.permission.BIND_DEVICE_ADMIN" to "Geräte-Admin"
+        "android.permission.RECORD_AUDIO" to ("Mikrofon" to "Microphone"),
+        "android.permission.CAMERA" to ("Kamera" to "Camera"),
+        "android.permission.ACCESS_FINE_LOCATION" to ("GPS-Standort" to "GPS Location"),
+        "android.permission.ACCESS_BACKGROUND_LOCATION" to ("Hintergrund-Standort" to "Background Location"),
+        "android.permission.READ_SMS" to ("SMS lesen" to "Read SMS"),
+        "android.permission.RECEIVE_SMS" to ("SMS abfangen" to "Intercept SMS"),
+        "android.permission.READ_CALL_LOG" to ("Anrufliste" to "Call Log"),
+        "android.permission.READ_CONTACTS" to ("Kontakte" to "Contacts"),
+        "android.permission.SYSTEM_ALERT_WINDOW" to ("Bildschirm-Overlay" to "Screen Overlay"),
+        "android.permission.REQUEST_INSTALL_PACKAGES" to ("APKs installieren (Dropper)" to "Install APKs (Dropper)"),
+        "android.permission.BIND_ACCESSIBILITY_SERVICE" to ("Bedienungshilfe" to "Accessibility Service"),
+        "android.permission.BIND_DEVICE_ADMIN" to ("Geräte-Admin" to "Device Admin")
     )
 
     data class InstalledAppInput(
@@ -185,18 +186,30 @@ object BackdoorRiskEvaluator {
         val nameLower = app.appName.lowercase(Locale.ROOT)
         val isSideloaded = isSideloadedInstaller(app.installerPackage)
         val matchedSpyPerms = app.grantedPermissions.filter { it in SURVEILLANCE_PERMISSIONS }
-        val sensitiveLabels = matchedSpyPerms.mapNotNull { SURVEILLANCE_PERMISSIONS[it] }.distinct()
+        val sensitiveLabels = matchedSpyPerms.mapNotNull { perm ->
+            SURVEILLANCE_PERMISSIONS[perm]?.let { (de, en) -> trNonCompose(de, en) }
+        }.distinct()
 
         // 1. Known Stalkerware / RAT signature match (checked even on system apps)
         if (KNOWN_STALKERWARE_OR_RAT_KEYWORDS.any { pkgLower.contains(it) || nameLower.contains(it) }) {
             score += 90
-            reasons.add("Bekanntes Spyware-/RAT-Muster im Paket- oder App-Namen erkannt")
+            reasons.add(
+                trNonCompose(
+                    "Bekanntes Spyware-/RAT-Muster im Paket- oder App-Namen erkannt",
+                    "Known spyware/RAT pattern detected in package or app name"
+                )
+            )
         }
 
         // 2. Known Root / Hooking framework
         if (app.packageName in KNOWN_ROOT_OR_HOOKING_PACKAGES) {
             score += 55
-            reasons.add("Bekanntes Root-/Hooking-Tool erkannt")
+            reasons.add(
+                trNonCompose(
+                    "Bekanntes Root-/Hooking-Tool erkannt",
+                    "Known root/hooking tool detected"
+                )
+            )
         }
 
         // Apps signed with the exact same developer signing key as Sunglasses (your own company/dev apps)
@@ -207,14 +220,24 @@ object BackdoorRiskEvaluator {
             // Check if a non-OEM-signed system app was overwritten via an untrusted sideload installer
             if (app.isUpdatedSystemApp && app.installerPackage != null && isSideloaded) {
                 score += 45
-                reasons.add("System-App wurde über unbekannte Quelle (${app.installerPackage}) aktualisiert")
+                reasons.add(
+                    trNonCompose(
+                        "System-App wurde über unbekannte Quelle (${app.installerPackage}) aktualisiert",
+                        "System app was updated from an unknown source (${app.installerPackage})"
+                    )
+                )
             }
             if (score == 0) return null
         } else {
             // 2b. Foreign third-party app signed with insecure Android Debug certificate
             if (app.isDebugSigned) {
                 score += 40
-                reasons.add("App wurde mit einem fremden Entwickler-/Debug-Zertifikat signiert")
+                reasons.add(
+                    trNonCompose(
+                        "App wurde mit einem fremden Entwickler-/Debug-Zertifikat signiert",
+                        "App is signed with a foreign developer/debug certificate"
+                    )
+                )
             }
 
             // 3. Hidden user app (no launcher icon) — flag only when combined with REAL surveillance/persistence rights
@@ -224,31 +247,56 @@ object BackdoorRiskEvaluator {
                 app.isNotificationListener
             if (!app.hasLauncherIcon && hasRealRiskRights) {
                 score += 35
-                reasons.add("Versteckte Benutzer-App ohne sichtbares App-Icon mit sensiblen Rechten")
+                reasons.add(
+                    trNonCompose(
+                        "Versteckte Benutzer-App ohne sichtbares App-Icon mit sensiblen Rechten",
+                        "Hidden user app with no launcher icon holding sensitive permissions"
+                    )
+                )
             }
 
             // 4. Active Accessibility Service (can read passwords / control screen)
             if (app.hasAccessibilityService) {
                 score += if (isSideloaded) 45 else 25
-                reasons.add("Aktiver Bedienungshilfen-Dienst (kann Bildschirm & Eingaben mitlesen)")
+                reasons.add(
+                    trNonCompose(
+                        "Aktiver Bedienungshilfen-Dienst (kann Bildschirm & Eingaben mitlesen)",
+                        "Active Accessibility Service (can read screen content & keystrokes)"
+                    )
+                )
             }
 
             // 5. Active Device Admin (blocks uninstallation)
             if (app.isDeviceAdmin) {
                 score += if (isSideloaded) 45 else 25
-                reasons.add("Aktiver Geräte-Administrator (erschwert Deinstallation)")
+                reasons.add(
+                    trNonCompose(
+                        "Aktiver Geräte-Administrator (erschwert Deinstallation)",
+                        "Active Device Administrator (can prevent uninstallation)"
+                    )
+                )
             }
 
             // 6. Active Notification Listener (reads 2FA codes, WhatsApp, SMS previews)
             if (app.isNotificationListener) {
                 score += if (isSideloaded) 40 else 20
-                reasons.add("Aktiver Benachrichtigungs-Zugriff (kann 2FA-Codes & Nachrichten mitlesen)")
+                reasons.add(
+                    trNonCompose(
+                        "Aktiver Benachrichtigungs-Zugriff (kann 2FA-Codes & Nachrichten mitlesen)",
+                        "Active Notification Access (can read 2FA codes & messages)"
+                    )
+                )
             }
 
             // 7. Sideloaded third-party Keyboard (classic keylogger vector)
             if (app.isEnabledKeyboard && isSideloaded) {
                 score += 45
-                reasons.add("Sideloaded Tastatur-App aktiv (mögliches Keylogger-Risiko)")
+                reasons.add(
+                    trNonCompose(
+                        "Sideloaded Tastatur-App aktiv (mögliches Keylogger-Risiko)",
+                        "Sideloaded keyboard app enabled (potential keylogger risk)"
+                    )
+                )
             }
 
             // 8. Sideloaded app holding dangerous surveillance / dropper / persistence permissions
@@ -264,23 +312,48 @@ object BackdoorRiskEvaluator {
 
                 if (hasSmsOrCall) {
                     score += 35
-                    reasons.add("Sideloaded App mit Zugriff auf SMS oder Anrufliste")
+                    reasons.add(
+                        trNonCompose(
+                            "Sideloaded App mit Zugriff auf SMS oder Anrufliste",
+                            "Sideloaded app with access to SMS or call log"
+                        )
+                    )
                 }
                 if (hasSpyCombo) {
                     score += 30
-                    reasons.add("Sideloaded App mit Überwachungs-Kombination (Mikrofon + Kamera/Standort)")
+                    reasons.add(
+                        trNonCompose(
+                            "Sideloaded App mit Überwachungs-Kombination (Mikrofon + Kamera/Standort)",
+                            "Sideloaded app with surveillance combo (Microphone + Camera/Location)"
+                        )
+                    )
                 }
                 if (hasInstallPerm) {
                     score += 25
-                    reasons.add("Sideloaded Dropper-Recht: darf weitere APKs nachinstallieren")
+                    reasons.add(
+                        trNonCompose(
+                            "Sideloaded Dropper-Recht: darf weitere APKs nachinstallieren",
+                            "Sideloaded dropper permission: allowed to install additional APKs"
+                        )
+                    )
                 }
                 if (hasBootAutostart && matchedSpyPerms.size >= 3) {
                     score += 15
-                    reasons.add("Startet automatisch beim Handy-Neustart mit sensiblen Rechten")
+                    reasons.add(
+                        trNonCompose(
+                            "Startet automatisch beim Handy-Neustart mit sensiblen Rechten",
+                            "Auto-starts on device boot with sensitive permissions"
+                        )
+                    )
                 }
                 if (matchedSpyPerms.size >= 4) {
                     score += 20
-                    reasons.add("Sideloaded App mit ${matchedSpyPerms.size} sensiblen Berechtigungen")
+                    reasons.add(
+                        trNonCompose(
+                            "Sideloaded App mit ${matchedSpyPerms.size} sensiblen Berechtigungen",
+                            "Sideloaded app holding ${matchedSpyPerms.size} sensitive permissions"
+                        )
+                    )
                 }
             } else {
                 // Even Store apps with extreme surveillance + SMS + background location combo
@@ -289,7 +362,12 @@ object BackdoorRiskEvaluator {
                     "android.permission.ACCESS_BACKGROUND_LOCATION" in app.grantedPermissions
                 if (extremeCombo) {
                     score += 35
-                    reasons.add("Ungewöhnliche Kombination: SMS + Mikrofon + Hintergrund-Standort")
+                    reasons.add(
+                        trNonCompose(
+                            "Ungewöhnliche Kombination: SMS + Mikrofon + Hintergrund-Standort",
+                            "Unusual combination: SMS + Microphone + Background Location"
+                        )
+                    )
                 }
             }
         }

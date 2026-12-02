@@ -6,6 +6,7 @@ package com.officialmelock.sunglasses.ui.lock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.officialmelock.sunglasses.BuildConfig
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.AuthManager
 import com.officialmelock.sunglasses.security.IntruderAlertStore
 import com.officialmelock.sunglasses.security.IntruderSelfieCapturer
@@ -93,6 +98,7 @@ fun LockScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lang = LocalAppLang.current
     var isFirstSetup by remember { mutableStateOf(!authManager.isPasswordConfigured()) }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -119,11 +125,17 @@ fun LockScreen(
         errorMessage = null
         if (isFirstSetup) {
             if (password.length < PasswordHasher.MIN_PASSWORD_LENGTH) {
-                errorMessage = "Bitte mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen wählen."
+                errorMessage = trNonCompose(
+                    "Bitte mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen wählen.",
+                    "Please choose at least ${PasswordHasher.MIN_PASSWORD_LENGTH} characters."
+                )
                 return
             }
             if (password != confirmPassword) {
-                errorMessage = "Die Passwörter stimmen nicht überein."
+                errorMessage = trNonCompose(
+                    "Die Passwörter stimmen nicht überein.",
+                    "Passwords do not match."
+                )
                 return
             }
             authManager.setupInitialPassword(password)
@@ -134,11 +146,17 @@ fun LockScreen(
                     onUnlocked(false)
                 }
                 .onFailure { err ->
-                    errorMessage = err.message ?: "Passwort konnte nicht gespeichert werden."
+                    errorMessage = err.message ?: trNonCompose(
+                        "Passwort konnte nicht gespeichert werden.",
+                        "Failed to save password."
+                    )
                 }
         } else {
             if (password.isEmpty()) {
-                errorMessage = "Bitte Passwort eingeben."
+                errorMessage = trNonCompose(
+                    "Bitte Passwort eingeben.",
+                    "Please enter your password."
+                )
                 return
             }
             when (val outcome = authManager.verifyPassword(password)) {
@@ -166,7 +184,10 @@ fun LockScreen(
                             silentEmailConfigStore = silentEmailConfigStore
                         )
                     }
-                    errorMessage = "Falsches Passwort. Noch ${outcome.attemptsRemaining} Versuche."
+                    errorMessage = trNonCompose(
+                        "Falsches Passwort. Noch ${outcome.attemptsRemaining} Versuche.",
+                        "Incorrect password. ${outcome.attemptsRemaining} attempts remaining."
+                    )
                 }
                 is AuthManager.VerifyOutcome.LockedOut -> {
                     password = ""
@@ -184,11 +205,17 @@ fun LockScreen(
                         )
                     }
                     lockoutSeconds = outcome.remainingSeconds
-                    errorMessage = "Gesperrt für ${outcome.remainingSeconds} Sekunden."
+                    errorMessage = trNonCompose(
+                        "Gesperrt für ${outcome.remainingSeconds} Sekunden.",
+                        "Locked for ${outcome.remainingSeconds} seconds."
+                    )
                 }
                 is AuthManager.VerifyOutcome.NotConfigured -> {
                     isFirstSetup = true
-                    errorMessage = "Bitte neues Passwort festlegen."
+                    errorMessage = trNonCompose(
+                        "Bitte neues Passwort festlegen.",
+                        "Please set a new password."
+                    )
                 }
             }
         }
@@ -217,7 +244,7 @@ fun LockScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Branding Header
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -232,9 +259,9 @@ fun LockScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (isFirstSetup) {
-                        "Erststart · Master-Passwort festlegen"
+                        tr("Erststart · Master-Passwort festlegen", "First Launch · Set Master Password")
                     } else {
-                        "Privat-Tresor & Sicherer Browser"
+                        tr("Privat-Tresor & Sicherer Browser", "Private Vault & Secure Browser")
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = CyberCyan
@@ -267,9 +294,9 @@ fun LockScreen(
                         )
                         Text(
                             text = if (isFirstSetup) {
-                                "Zugriffsschutz einrichten"
+                                tr("Zugriffsschutz einrichten", "Set Up Access Protection")
                             } else {
-                                "App entsperren"
+                                tr("App entsperren", "Unlock App")
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
@@ -278,7 +305,10 @@ fun LockScreen(
 
                     if (isFirstSetup) {
                         Text(
-                            text = "Lege beim ersten Start dein persönliches Passwort fest. Es wird lokal mit PBKDF2 & Android Keystore (AES-256) verschlüsselt gespeichert.",
+                            text = tr(
+                                "Lege beim ersten Start dein persönliches Passwort fest. Es wird lokal mit PBKDF2 & Android Keystore (AES-256) verschlüsselt gespeichert.",
+                                "Set your personal master password on first launch. It is stored locally using PBKDF2 & Android Keystore (AES-256) encryption."
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -294,7 +324,13 @@ fun LockScreen(
                         enabled = lockoutSeconds == 0,
                         singleLine = true,
                         label = {
-                            Text(if (isFirstSetup) "Neues Passwort" else "Passwort")
+                            Text(
+                                if (isFirstSetup) {
+                                    tr("Neues Passwort", "New Password")
+                                } else {
+                                    tr("Passwort", "Password")
+                                }
+                            )
                         },
                         visualTransformation = if (passwordVisible) {
                             VisualTransformation.None
@@ -316,7 +352,7 @@ fun LockScreen(
                                     } else {
                                         Icons.Default.Visibility
                                     },
-                                    contentDescription = "Passwort anzeigen",
+                                    contentDescription = tr("Passwort anzeigen", "Toggle password visibility"),
                                     tint = TextSecondary
                                 )
                             }
@@ -333,7 +369,7 @@ fun LockScreen(
                     )
 
                     if (isFirstSetup) {
-                        val strength = remember(password) { PasswordHasher.evaluateStrength(password) }
+                        val strength = remember(password, lang) { PasswordHasher.evaluateStrength(password) }
                         if (password.isNotEmpty()) {
                             val strengthColor = when (strength.score) {
                                 0 -> PanicCrimson
@@ -352,7 +388,7 @@ fun LockScreen(
                                     trackColor = ObsidianBorder
                                 )
                                 Text(
-                                    text = "Sicherheit: ${strength.label}",
+                                    text = tr("Sicherheit: ${strength.label}", "Strength: ${strength.label}"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = strengthColor
                                 )
@@ -367,7 +403,7 @@ fun LockScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            label = { Text("Passwort bestätigen") },
+                            label = { Text(tr("Passwort bestätigen", "Confirm Password")) },
                             visualTransformation = if (passwordVisible) {
                                 VisualTransformation.None
                             } else {
@@ -393,7 +429,10 @@ fun LockScreen(
                     AnimatedVisibility(visible = errorMessage != null || lockoutSeconds > 0) {
                         Text(
                             text = if (lockoutSeconds > 0) {
-                                "Zu viele Fehlversuche. Entsperren in ${lockoutSeconds}s wieder möglich."
+                                tr(
+                                    "Zu viele Fehlversuche. Entsperren in ${lockoutSeconds}s wieder möglich.",
+                                    "Too many failed attempts. Unlock available in ${lockoutSeconds}s."
+                                )
                             } else {
                                 errorMessage.orEmpty()
                             },
@@ -423,9 +462,9 @@ fun LockScreen(
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = if (isFirstSetup) {
-                                "Passwort speichern & starten"
+                                tr("Passwort speichern & starten", "Save Password & Start")
                             } else {
-                                "Entsperren"
+                                tr("Entsperren", "Unlock")
                             },
                             fontWeight = FontWeight.Bold
                         )
@@ -438,7 +477,10 @@ fun LockScreen(
             // Footer with Publisher & Copyright
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Geschützt durch Zero-Trace Privacy · Keine Cloud-Synchronisation",
+                    text = tr(
+                        "Geschützt durch Zero-Trace Privacy · Keine Cloud-Synchronisation",
+                        "Protected by Zero-Trace Privacy · No Cloud Sync"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextMuted,
                     textAlign = TextAlign.Center
@@ -449,6 +491,37 @@ fun LockScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        // Compact DE | EN language pill at top-right for instant switching on first launch / lock screen
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 12.dp, end = 16.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ObsidianCard.copy(alpha = 0.92f))
+                .border(1.dp, ObsidianBorder, RoundedCornerShape(10.dp))
+                .padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            listOf(AppI18n.LANG_DE to "DE", AppI18n.LANG_EN to "EN").forEach { (code, label) ->
+                val active = lang == code
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
+                    color = if (active) Color(0xFF041418) else TextSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (active) CyberCyan else Color.Transparent)
+                        .clickable {
+                            securityPreferences.update { it.copy(appLanguage = code) }
+                            errorMessage = null
+                        }
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
                 )
             }
         }

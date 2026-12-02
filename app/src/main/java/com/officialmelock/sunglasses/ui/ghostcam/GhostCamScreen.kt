@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.SystemDialogGuard
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBackground
@@ -115,7 +117,12 @@ fun GhostCamScreen(
         SystemDialogGuard.clear()
         hasCameraPermission = granted
         if (!granted) {
-            onShowMessage("Kamera-Berechtigung wird nur für Ghost-Cam benötigt.")
+            onShowMessage(
+                trNonCompose(
+                    "Kamera-Berechtigung wird nur für Ghost-Cam benötigt.",
+                    "Camera permission is only required for Ghost-Cam."
+                )
+            )
         }
     }
 
@@ -164,7 +171,12 @@ fun GhostCamScreen(
                 cameraProvider.unbindAll()
                 cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
             } catch (_: Exception) {
-                onShowMessage("Kamera konnte nicht gestartet werden.")
+                onShowMessage(
+                    trNonCompose(
+                        "Kamera konnte nicht gestartet werden.",
+                        "Failed to start camera."
+                    )
+                )
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -193,14 +205,19 @@ fun GhostCamScreen(
                     scope.launch {
                         if (rawJpeg == null) {
                             isCapturing = false
-                            onShowMessage("Foto konnte nicht gelesen werden.")
+                            onShowMessage(
+                                trNonCompose(
+                                    "Foto konnte nicht gelesen werden.",
+                                    "Could not read captured photo."
+                                )
+                            )
                             return@launch
                         }
                         if (isDecoyMode) {
                             rawJpeg.fill(0)
                             sessionCapturedCount++
                             isCapturing = false
-                            onShowMessage("Aufnahme gespeichert.")
+                            onShowMessage(trNonCompose("Aufnahme gespeichert.", "Photo saved."))
                             return@launch
                         }
 
@@ -218,7 +235,7 @@ fun GhostCamScreen(
                                     displayName = "GhostCam_$stamp.jpg",
                                     mediaType = VaultMediaType.IMAGE,
                                     mimeType = "image/jpeg",
-                                    sourceLabel = "Ghost-Cam (EXIF-frei)"
+                                    sourceLabel = trNonCompose("Ghost-Cam (EXIF-frei)", "Ghost-Cam (EXIF-free)")
                                 )
                             } finally {
                                 cleanJpeg.fill(0)
@@ -228,9 +245,19 @@ fun GhostCamScreen(
                         isCapturing = false
                         res.onSuccess {
                             sessionCapturedCount++
-                            onShowMessage("Ghost-Foto ohne EXIF/GPS mit AES-256-GCM im Vault gespeichert!")
+                            onShowMessage(
+                                trNonCompose(
+                                    "Ghost-Foto ohne EXIF/GPS mit AES-256-GCM im Vault gespeichert!",
+                                    "Ghost photo saved EXIF/GPS-free into AES-256-GCM Vault!"
+                                )
+                            )
                         }.onFailure { err ->
-                            onShowMessage(err.message ?: "Speichern im Vault fehlgeschlagen.")
+                            onShowMessage(
+                                err.message ?: trNonCompose(
+                                    "Speichern im Vault fehlgeschlagen.",
+                                    "Failed to save to Vault."
+                                )
+                            )
                         }
                     }
                 }
@@ -238,7 +265,12 @@ fun GhostCamScreen(
                 override fun onError(exception: ImageCaptureException) {
                     scope.launch {
                         isCapturing = false
-                        onShowMessage("Kamera-Fehler: ${exception.message}")
+                        onShowMessage(
+                            trNonCompose(
+                                "Kamera-Fehler: ${exception.message}",
+                                "Camera error: ${exception.message}"
+                            )
+                        )
                     }
                 }
             }
@@ -267,14 +299,17 @@ fun GhostCamScreen(
                 )
                 Spacer(modifier = Modifier.size(16.dp))
                 Text(
-                    text = "Ghost-Cam Kamera-Zugriff",
+                    text = tr("Ghost-Cam Kamera-Zugriff", "Ghost-Cam Camera Access"),
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = "Fotos werden ausschließlich direkt im Arbeitsspeicher von EXIF/GPS bereinigt und mit AES-256-GCM in deinen Vault verschlüsselt – niemals in deiner Galerie oder Cloud. Websites im Browser erhalten weiterhin keinerlei Kamerazugriff.",
+                    text = tr(
+                        "Fotos werden ausschließlich direkt im Arbeitsspeicher von EXIF/GPS bereinigt und mit AES-256-GCM in deinen Vault verschlüsselt – niemals in deiner Galerie oder Cloud. Websites im Browser erhalten weiterhin keinerlei Kamerazugriff.",
+                        "Photos are scrubbed of EXIF/GPS purely in RAM and encrypted with AES-256-GCM straight into your Vault — never saved to Gallery or Cloud. Browser websites remain completely blocked from camera access."
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
@@ -291,7 +326,7 @@ fun GhostCamScreen(
                         contentColor = Color(0xFF041418)
                     )
                 ) {
-                    Text("Kamera für Ghost-Cam erlauben", fontWeight = FontWeight.Bold)
+                    Text(tr("Kamera für Ghost-Cam erlauben", "Allow Camera for Ghost-Cam"), fontWeight = FontWeight.Bold)
                 }
             }
         } else {
@@ -323,7 +358,7 @@ fun GhostCamScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Zurück",
+                        contentDescription = tr("Zurück", "Back"),
                         tint = Color.White
                     )
                 }
@@ -346,9 +381,15 @@ fun GhostCamScreen(
                         )
                         Text(
                             text = if (sessionCapturedCount > 0) {
-                                "$sessionCapturedCount Foto(s) verschlüsselt im Vault"
+                                tr(
+                                    "$sessionCapturedCount Foto(s) verschlüsselt im Vault",
+                                    "$sessionCapturedCount photo(s) encrypted in Vault"
+                                )
                             } else {
-                                "Direkt in AES-256 Vault · Keine Galerie"
+                                tr(
+                                    "Direkt in AES-256 Vault · Keine Galerie",
+                                    "Straight to AES-256 Vault · Zero Gallery Trace"
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = ShieldEmerald
@@ -367,7 +408,7 @@ fun GhostCamScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.FlashOn,
-                    contentDescription = "Sofort-Wechsel",
+                    contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
@@ -405,7 +446,7 @@ fun GhostCamScreen(
                             ImageCapture.FLASH_MODE_OFF -> Icons.Default.FlashOff
                             else -> Icons.Default.FlashAuto
                         },
-                        contentDescription = "Blitz umschalten",
+                        contentDescription = tr("Blitz umschalten", "Toggle flash"),
                         tint = CyberCyan
                     )
                 }
@@ -426,7 +467,7 @@ fun GhostCamScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Cameraswitch,
-                        contentDescription = "Kamera wechseln",
+                        contentDescription = tr("Kamera wechseln", "Switch camera"),
                         tint = Color.White
                     )
                 }
@@ -468,7 +509,7 @@ fun GhostCamScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.EnhancedEncryption,
-                        contentDescription = "Vault öffnen",
+                        contentDescription = tr("Vault öffnen", "Open Vault"),
                         tint = ShieldEmerald
                     )
                 }

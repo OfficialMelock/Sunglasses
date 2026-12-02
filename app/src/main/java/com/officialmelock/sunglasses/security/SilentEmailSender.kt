@@ -3,6 +3,7 @@
 
 package com.officialmelock.sunglasses.security
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.BufferedReader
@@ -20,61 +21,83 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 enum class SmtpProviderPreset(
-    val displayName: String,
+    private val displayNameDe: String,
+    private val displayNameEn: String,
     val host: String,
     val port: Int,
     val useImplicitTls: Boolean,
-    val setupHint: String
+    private val setupHintDe: String,
+    private val setupHintEn: String
 ) {
     GMAIL(
-        displayName = "Gmail / Google",
+        displayNameDe = "Gmail / Google",
+        displayNameEn = "Gmail / Google",
         host = "smtp.gmail.com",
         port = 465,
         useImplicitTls = true,
-        setupHint = "Bei Gmail ein 16-stelliges Google App-Passwort erstellen (Google-Konto → Sicherheit → App-Passwörter)."
+        setupHintDe = "Bei Gmail ein 16-stelliges Google App-Passwort erstellen (Google-Konto → Sicherheit → App-Passwörter).",
+        setupHintEn = "For Gmail, create a 16-character Google App Password (Google Account → Security → App Passwords)."
     ),
     GMX(
-        displayName = "GMX",
+        displayNameDe = "GMX",
+        displayNameEn = "GMX",
         host = "mail.gmx.net",
         port = 587,
         useImplicitTls = false,
-        setupHint = "In GMX-Einstellungen unter 'POP3/IMAP Abruf' den Zugriff per E-Mail-Programm aktivieren."
+        setupHintDe = "In GMX-Einstellungen unter 'POP3/IMAP Abruf' den Zugriff per E-Mail-Programm aktivieren.",
+        setupHintEn = "In GMX settings under 'POP3/IMAP', enable external email client access."
     ),
     WEB_DE(
-        displayName = "Web.de",
+        displayNameDe = "Web.de",
+        displayNameEn = "Web.de",
         host = "smtp.web.de",
         port = 587,
         useImplicitTls = false,
-        setupHint = "In Web.de unter 'POP3/IMAP Abruf' den externen Zugriff erlauben."
+        setupHintDe = "In Web.de unter 'POP3/IMAP Abruf' den externen Zugriff erlauben.",
+        setupHintEn = "In Web.de settings under 'POP3/IMAP', allow external mail client access."
     ),
     T_ONLINE(
-        displayName = "T-Online",
+        displayNameDe = "T-Online",
+        displayNameEn = "T-Online",
         host = "securesmtp.t-online.de",
         port = 465,
         useImplicitTls = true,
-        setupHint = "Bei T-Online das separate E-Mail-Passwort (nicht das Telekom-Login) nutzen."
+        setupHintDe = "Bei T-Online das separate E-Mail-Passwort (nicht das Telekom-Login) nutzen.",
+        setupHintEn = "For T-Online, use your dedicated email password (not your Telekom login password)."
     ),
     OUTLOOK(
-        displayName = "Outlook / Live",
+        displayNameDe = "Outlook / Live",
+        displayNameEn = "Outlook / Live",
         host = "smtp-mail.outlook.com",
         port = 587,
         useImplicitTls = false,
-        setupHint = "Bei Microsoft-Konten mit 2FA ein App-Passwort verwenden."
+        setupHintDe = "Bei Microsoft-Konten mit 2FA ein App-Passwort verwenden.",
+        setupHintEn = "For Microsoft accounts with 2FA enabled, use an App Password."
     ),
     ICLOUD(
-        displayName = "iCloud Mail",
+        displayNameDe = "iCloud Mail",
+        displayNameEn = "iCloud Mail",
         host = "smtp.mail.me.com",
         port = 587,
         useImplicitTls = false,
-        setupHint = "Bei iCloud unter appleid.apple.com ein anwendungsspezifisches Passwort erstellen."
+        setupHintDe = "Bei iCloud unter appleid.apple.com ein anwendungsspezifisches Passwort erstellen.",
+        setupHintEn = "For iCloud, generate an app-specific password at appleid.apple.com."
     ),
     CUSTOM(
-        displayName = "Eigener SMTP-Server",
+        displayNameDe = "Eigener SMTP-Server",
+        displayNameEn = "Custom SMTP Server",
         host = "",
         port = 465,
         useImplicitTls = true,
-        setupHint = "Port 465 = direktes SSL/TLS, Port 587 = STARTTLS."
-    )
+        setupHintDe = "Port 465 = direktes SSL/TLS, Port 587 = STARTTLS.",
+        setupHintEn = "Port 465 = implicit SSL/TLS, Port 587 = STARTTLS."
+    );
+
+    val displayName: String
+        get() = trNonCompose(displayNameDe, displayNameEn)
+
+    val setupHint: String
+        get() = trNonCompose(setupHintDe, setupHintEn)
 }
 
 data class SilentEmailConfig(
@@ -122,7 +145,12 @@ object SilentEmailSender {
     ): Result<Unit> {
         if (!config.isComplete) {
             return Result.failure(
-                IllegalArgumentException("E-Mail-Einstellungen sind unvollständig (Host, Absender & Passwort erforderlich).")
+                IllegalArgumentException(
+                    trNonCompose(
+                        "E-Mail-Einstellungen sind unvollständig (Host, Absender & Passwort erforderlich).",
+                        "Email settings are incomplete (host, sender & password required)."
+                    )
+                )
             )
         }
 
@@ -157,13 +185,24 @@ object SilentEmailSender {
             // 1. Server greeting (220)
             val greeting = readSmtpResponse(reader)
             if (greeting.code != 220) {
-                return Result.failure(IllegalStateException("SMTP-Server lehnt Verbindung ab: ${greeting.summary}"))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose(
+                            "SMTP-Server lehnt Verbindung ab: ${greeting.summary}",
+                            "SMTP server rejected connection: ${greeting.summary}"
+                        )
+                    )
+                )
             }
 
             // 2. EHLO
             var ehloResp = sendCommand(writer, reader, "EHLO sunglasses.local")
             if (ehloResp.code !in 200..299) {
-                return Result.failure(IllegalStateException("EHLO fehlgeschlagen: ${ehloResp.summary}"))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose("EHLO fehlgeschlagen: ${ehloResp.summary}", "EHLO failed: ${ehloResp.summary}")
+                    )
+                )
             }
 
             // 3. Mandatory STARTTLS upgrade when not already on implicit TLS (e.g. Port 587)
@@ -171,7 +210,12 @@ object SilentEmailSender {
                 val startTlsResp = sendCommand(writer, reader, "STARTTLS")
                 if (startTlsResp.code != 220) {
                     return Result.failure(
-                        SecurityException("Server unterstützt kein sicheres STARTTLS (${startTlsResp.summary}) – Versand abgebrochen.")
+                        SecurityException(
+                            trNonCompose(
+                                "Server unterstützt kein sicheres STARTTLS (${startTlsResp.summary}) – Versand abgebrochen.",
+                                "Server does not support secure STARTTLS (${startTlsResp.summary}) – delivery aborted."
+                            )
+                        )
                     )
                 }
                 val sslFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
@@ -186,7 +230,14 @@ object SilentEmailSender {
 
                 ehloResp = sendCommand(writer, reader, "EHLO sunglasses.local")
                 if (ehloResp.code !in 200..299) {
-                    return Result.failure(IllegalStateException("EHLO nach STARTTLS fehlgeschlagen: ${ehloResp.summary}"))
+                    return Result.failure(
+                        IllegalStateException(
+                            trNonCompose(
+                                "EHLO nach STARTTLS fehlgeschlagen: ${ehloResp.summary}",
+                                "EHLO after STARTTLS failed: ${ehloResp.summary}"
+                            )
+                        )
+                    )
                 }
             }
 
@@ -199,17 +250,29 @@ object SilentEmailSender {
             // 5. Envelope MAIL FROM / RCPT TO / DATA
             val mailFrom = sendCommand(writer, reader, "MAIL FROM:<$sender>")
             if (mailFrom.code !in 200..299) {
-                return Result.failure(IllegalStateException("Absender abgelehnt: ${mailFrom.summary}"))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose("Absender abgelehnt: ${mailFrom.summary}", "Sender rejected: ${mailFrom.summary}")
+                    )
+                )
             }
 
             val rcptTo = sendCommand(writer, reader, "RCPT TO:<$recipient>")
             if (rcptTo.code !in 200..299) {
-                return Result.failure(IllegalStateException("Empfänger abgelehnt: ${rcptTo.summary}"))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose("Empfänger abgelehnt: ${rcptTo.summary}", "Recipient rejected: ${rcptTo.summary}")
+                    )
+                )
             }
 
             val dataInit = sendCommand(writer, reader, "DATA")
             if (dataInit.code != 354) {
-                return Result.failure(IllegalStateException("DATA-Phase fehlgeschlagen: ${dataInit.summary}"))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose("DATA-Phase fehlgeschlagen: ${dataInit.summary}", "DATA phase failed: ${dataInit.summary}")
+                    )
+                )
             }
 
             // Write dot-stuffed MIME payload + terminating <CRLF>.<CRLF>
@@ -220,7 +283,14 @@ object SilentEmailSender {
 
             val dataDone = readSmtpResponse(reader)
             if (dataDone.code !in 200..299) {
-                return Result.failure(IllegalStateException("E-Mail-Übertragung fehlgeschlagen: ${dataDone.summary}"))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose(
+                            "E-Mail-Übertragung fehlgeschlagen: ${dataDone.summary}",
+                            "Email transmission failed: ${dataDone.summary}"
+                        )
+                    )
+                )
             }
 
             // Polite QUIT
@@ -333,7 +403,10 @@ object SilentEmailSender {
                     } else {
                         Result.failure(
                             SecurityException(
-                                "SMTP-Anmeldung fehlgeschlagen (${step3.code}) – prüfe Benutzername & App-Passwort."
+                                trNonCompose(
+                                    "SMTP-Anmeldung fehlgeschlagen (${step3.code}) – prüfe Benutzername & App-Passwort.",
+                                    "SMTP authentication failed (${step3.code}) – check username & App Password."
+                                )
                             )
                         )
                     }
@@ -349,7 +422,12 @@ object SilentEmailSender {
             Result.success(Unit)
         } else {
             Result.failure(
-                SecurityException("SMTP-Login abgelehnt (${resp.code}) – bei Gmail/iCloud/Outlook bitte App-Passwort verwenden.")
+                SecurityException(
+                    trNonCompose(
+                        "SMTP-Login abgelehnt (${resp.code}) – bei Gmail/iCloud/Outlook bitte App-Passwort verwenden.",
+                        "SMTP login rejected (${resp.code}) – use an App Password for Gmail/iCloud/Outlook."
+                    )
+                )
             )
         }
     }

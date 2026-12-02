@@ -8,6 +8,7 @@ import android.net.Uri
 import com.officialmelock.sunglasses.data.BookmarkRepository
 import com.officialmelock.sunglasses.data.SecureNote
 import com.officialmelock.sunglasses.data.SecureNotesRepository
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedOutputStream
@@ -51,7 +52,10 @@ object VaultBackupManager {
         if (backupPassword.length < BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH) {
             return Result.failure(
                 IllegalArgumentException(
-                    "Das Backup-Passwort muss mindestens ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} Zeichen lang sein."
+                    trNonCompose(
+                        "Das Backup-Passwort muss mindestens ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} Zeichen lang sein.",
+                        "The backup password must be at least ${BackupCrypto.MIN_BACKUP_PASSWORD_LENGTH} characters long."
+                    )
                 )
             )
         }
@@ -59,14 +63,21 @@ object VaultBackupManager {
         val pwChars = backupPassword.toCharArray()
         return try {
             val rawOut = context.contentResolver.openOutputStream(destinationUri)
-                ?: return Result.failure(IllegalStateException("Ziel-Datei konnte nicht zum Schreiben geöffnet werden."))
+                ?: return Result.failure(
+                    IllegalStateException(
+                        trNonCompose(
+                            "Ziel-Datei konnte nicht zum Schreiben geöffnet werden.",
+                            "Could not open destination file for writing."
+                        )
+                    )
+                )
 
             val vaultItems = vaultRepository.items.value
             val vaultFolders = vaultRepository.folders.value
             val bookmarks = bookmarkRepository.bookmarks.value
             val notes = notesRepository.notes.value
 
-            onStatus("Leite AES-256-Backup-Schlüssel ab (PBKDF2)...")
+            onStatus(trNonCompose("Leite AES-256-Backup-Schlüssel ab (PBKDF2)...", "Deriving AES-256 backup key (PBKDF2)..."))
 
             BackupCrypto.BackupEncryptingOutputStream(BufferedOutputStream(rawOut), pwChars).use { encOut ->
                 ZipOutputStream(encOut).use { zip ->
@@ -74,7 +85,7 @@ object VaultBackupManager {
                     zip.setLevel(Deflater.BEST_SPEED)
 
                     // 1. Write manifest.json first (always parsed before blobs during restore!)
-                    onStatus("Schreibe verschlüsselten Backup-Index...")
+                    onStatus(trNonCompose("Schreibe verschlüsselten Backup-Index...", "Writing encrypted backup index..."))
                     val manifest = JSONObject().apply {
                         put("format", "SGBK1")
                         put("exportedAt", System.currentTimeMillis())
@@ -129,14 +140,19 @@ object VaultBackupManager {
                     // 4. Stream every Vault media file chunk-by-chunk directly into encrypted backup ZIP
                     var exportedVault = 0
                     vaultItems.forEachIndexed { idx, item ->
-                        onStatus("Verschlüssele Vault-Datei ${idx + 1} / ${vaultItems.size}: ${item.displayName}")
+                        onStatus(
+                            trNonCompose(
+                                "Verschlüssele Vault-Datei ${idx + 1} / ${vaultItems.size}: ${item.displayName}",
+                                "Encrypting Vault file ${idx + 1} / ${vaultItems.size}: ${item.displayName}"
+                            )
+                        )
                         zip.putNextEntry(ZipEntry("$BLOBS_PREFIX${item.id}.bin"))
                         val ok = vaultRepository.streamDecryptedTo(item.id, zip)
                         zip.closeEntry()
                         if (ok) exportedVault++
                     }
 
-                    onStatus("Backup erfolgreich abgeschlossen!")
+                    onStatus(trNonCompose("Backup erfolgreich abgeschlossen!", "Backup completed successfully!"))
                     Result.success(
                         BackupOperationReport(
                             vaultCount = exportedVault,
@@ -163,15 +179,19 @@ object VaultBackupManager {
         onStatus: (String) -> Unit
     ): Result<BackupOperationReport> {
         if (backupPassword.isEmpty()) {
-            return Result.failure(IllegalArgumentException("Bitte gib das Backup-Passwort ein."))
+            return Result.failure(
+                IllegalArgumentException(trNonCompose("Bitte gib das Backup-Passwort ein.", "Please enter the backup password."))
+            )
         }
 
         val pwChars = backupPassword.toCharArray()
         return try {
             val rawIn = context.contentResolver.openInputStream(sourceUri)
-                ?: return Result.failure(IllegalStateException("Backup-Datei konnte nicht geöffnet werden."))
+                ?: return Result.failure(
+                    IllegalStateException(trNonCompose("Backup-Datei konnte nicht geöffnet werden.", "Could not open backup file."))
+                )
 
-            onStatus("Prüfe Backup-Passwort & Integrität (AES-256-GCM)...")
+            onStatus(trNonCompose("Prüfe Backup-Passwort & Integrität (AES-256-GCM)...", "Verifying backup password & integrity (AES-256-GCM)..."))
 
             data class VaultItemMeta(
                 val id: String,
@@ -224,7 +244,7 @@ object VaultBackupManager {
                             }
 
                             name == ENTRY_BOOKMARKS -> {
-                                onStatus("Stelle gespeicherte Links wieder her...")
+                                onStatus(trNonCompose("Stelle gespeicherte Links wieder her...", "Restoring saved links..."))
                                 val arr = JSONArray(readEntryText(zip))
                                 for (i in 0 until arr.length()) {
                                     val obj = arr.optJSONObject(i) ?: continue
@@ -233,7 +253,7 @@ object VaultBackupManager {
                                         bookmarkRepository.addOrUpdate(
                                             title = obj.optString("title", url),
                                             url = url,
-                                            folder = obj.optString("folder", "Allgemein")
+                                            folder = obj.optString("folder", BookmarkRepository.DEFAULT_FOLDER)
                                         )
                                         restoredBookmarks++
                                     }
@@ -241,7 +261,7 @@ object VaultBackupManager {
                             }
 
                             name == ENTRY_NOTES -> {
-                                onStatus("Stelle geheime Notizen wieder her...")
+                                onStatus(trNonCompose("Stelle geheime Notizen wieder her...", "Restoring secret notes..."))
                                 val arr = JSONArray(readEntryText(zip))
                                 val incoming = mutableListOf<SecureNote>()
                                 for (i in 0 until arr.length()) {
@@ -249,7 +269,7 @@ object VaultBackupManager {
                                     incoming.add(
                                         SecureNote(
                                             id = obj.optString("id"),
-                                            title = obj.optString("title", "Notiz"),
+                                            title = obj.optString("title", trNonCompose("Notiz", "Note")),
                                             content = obj.optString("content", ""),
                                             category = obj.optString("category", SecureNotesRepository.DEFAULT_CATEGORY),
                                             updatedAt = obj.optLong("updatedAt", System.currentTimeMillis())
@@ -263,7 +283,7 @@ object VaultBackupManager {
                                 val blobId = name.removePrefix(BLOBS_PREFIX).removeSuffix(".bin")
                                 val meta = metaById[blobId]
                                 if (meta != null) {
-                                    onStatus("Importiere Vault-Datei: ${meta.displayName}")
+                                    onStatus(trNonCompose("Importiere Vault-Datei: ${meta.displayName}", "Importing Vault file: ${meta.displayName}"))
                                     val res = vaultRepository.saveEncryptedStream(
                                         inputStream = NonClosingInputStream(zip),
                                         displayName = meta.displayName,

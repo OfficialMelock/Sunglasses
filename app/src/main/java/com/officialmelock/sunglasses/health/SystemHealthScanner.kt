@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import androidx.webkit.WebViewCompat
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.io.File
 import java.security.KeyStore
 
@@ -88,11 +89,17 @@ class SystemHealthScanner(private val context: Context) {
             findings.add(
                 HealthCheckFinding(
                     id = "app_scan_summary",
-                    title = "App- & Backdoor-Scan unauffällig",
-                    summary = "${scanResult.userAppCount} Benutzer-Apps geprüft – keine aktiven Spyware-/Backdoor-Muster gefunden.",
-                    details = "Geprüft wurden Installationsquelle (Sideloading), versteckte Apps ohne Icon, Dropper-Rechte, Überwachungs-Kombinationen sowie bekannte RAT-/Stalkerware-Signaturen.",
+                    title = trNonCompose("App- & Backdoor-Scan unauffällig", "App & Backdoor Scan Clean"),
+                    summary = trNonCompose(
+                        "${scanResult.userAppCount} Benutzer-Apps geprüft – keine aktiven Spyware-/Backdoor-Muster gefunden.",
+                        "${scanResult.userAppCount} user apps scanned – no active spyware or backdoor patterns detected."
+                    ),
+                    details = trNonCompose(
+                        "Geprüft wurden Installationsquelle (Sideloading), versteckte Apps ohne Icon, Dropper-Rechte, Überwachungs-Kombinationen sowie bekannte RAT-/Stalkerware-Signaturen.",
+                        "Audited install source (sideloading), hidden iconless apps, dropper permissions, surveillance combos, and known RAT/stalkerware signatures."
+                    ),
                     severity = CheckSeverity.OK,
-                    category = "Backdoor-Scan"
+                    category = trNonCompose("Backdoor-Scan", "Backdoor Scan")
                 )
             )
         } else {
@@ -100,15 +107,27 @@ class SystemHealthScanner(private val context: Context) {
             findings.add(
                 HealthCheckFinding(
                     id = "app_scan_summary",
-                    title = "${scanResult.suspiciousApps.size} auffällige App(s) gefunden",
+                    title = trNonCompose(
+                        "${scanResult.suspiciousApps.size} auffällige App(s) gefunden",
+                        "${scanResult.suspiciousApps.size} suspicious app(s) detected"
+                    ),
                     summary = if (criticalCount > 0) {
-                        "$criticalCount kritische und ${scanResult.suspiciousApps.size - criticalCount} prüfenswerte App(s) unter ${scanResult.userAppCount} Benutzer-Apps."
+                        trNonCompose(
+                            "$criticalCount kritische und ${scanResult.suspiciousApps.size - criticalCount} prüfenswerte App(s) unter ${scanResult.userAppCount} Benutzer-Apps.",
+                            "$criticalCount critical and ${scanResult.suspiciousApps.size - criticalCount} review-worthy app(s) among ${scanResult.userAppCount} user apps."
+                        )
                     } else {
-                        "${scanResult.suspiciousApps.size} App(s) mit erhöhtem Risikoprofil unter ${scanResult.userAppCount} Benutzer-Apps."
+                        trNonCompose(
+                            "${scanResult.suspiciousApps.size} App(s) mit erhöhtem Risikoprofil unter ${scanResult.userAppCount} Benutzer-Apps.",
+                            "${scanResult.suspiciousApps.size} app(s) with an elevated risk profile among ${scanResult.userAppCount} user apps."
+                        )
                     },
-                    details = "Prüfe die unten gelisteten Apps inklusive Installationsdatum & Berechtigungen. Unbekannte Apps solltest du sofort deinstallieren.",
+                    details = trNonCompose(
+                        "Prüfe die unten gelisteten Apps inklusive Installationsdatum & Berechtigungen. Unbekannte Apps solltest du sofort deinstallieren.",
+                        "Review the apps listed below including install dates & permissions. Uninstall any unfamiliar apps immediately."
+                    ),
                     severity = if (criticalCount > 0) CheckSeverity.CRITICAL else CheckSeverity.WARNING,
-                    category = "Backdoor-Scan"
+                    category = trNonCompose("Backdoor-Scan", "Backdoor Scan")
                 )
             )
         }
@@ -154,41 +173,54 @@ class SystemHealthScanner(private val context: Context) {
             0
         ) == 1
 
+        val catAdb = trNonCompose("Fernzugriff & ADB", "Remote Access & ADB")
         return when {
             adbWifiEnabled -> HealthCheckFinding(
                 id = "adb_wifi",
-                title = "WLAN-Debugging (Wireless ADB) ist AKTIV!",
-                summary = "Hohes Backdoor-Risiko: Angreifer im gleichen Netzwerk (z. B. über Tools wie PhoneSploit) können ADB-Ports angreifen.",
-                details = "Deaktiviere sofort 'Kabelloses Debugging' und 'USB-Debugging' in den Entwickleroptionen.",
+                title = trNonCompose("WLAN-Debugging (Wireless ADB) ist AKTIV!", "Wireless Debugging (Wireless ADB) is ACTIVE!"),
+                summary = trNonCompose(
+                    "Hohes Backdoor-Risiko: Angreifer im gleichen Netzwerk (z. B. über Tools wie PhoneSploit) können ADB-Ports angreifen.",
+                    "High backdoor risk: attackers on the same network (e.g., via tools like PhoneSploit) can exploit exposed ADB ports."
+                ),
+                details = trNonCompose(
+                    "Deaktiviere sofort 'Kabelloses Debugging' und 'USB-Debugging' in den Entwickleroptionen.",
+                    "Immediately disable 'Wireless debugging' and 'USB debugging' in Developer Options."
+                ),
                 severity = CheckSeverity.CRITICAL,
-                category = "Fernzugriff & ADB",
+                category = catAdb,
                 remediationAction = RemediationAction.OPEN_DEVELOPER_SETTINGS
             )
             adbEnabled -> HealthCheckFinding(
                 id = "adb_usb",
-                title = "USB-Debugging (ADB) ist aktiviert",
-                summary = "Ermöglicht PCs direkten Systemzugriff über USB.",
-                details = "Schalte USB-Debugging nach der Installation über Android Studio wieder aus, um dein Gerät bestmöglich abzusichern.",
+                title = trNonCompose("USB-Debugging (ADB) ist aktiviert", "USB Debugging (ADB) is enabled"),
+                summary = trNonCompose("Ermöglicht PCs direkten Systemzugriff über USB.", "Allows connected PCs direct system access over USB."),
+                details = trNonCompose(
+                    "Schalte USB-Debugging nach der Installation über Android Studio wieder aus, um dein Gerät bestmöglich abzusichern.",
+                    "Turn off USB debugging after finishing PC installations to harden your device."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "Fernzugriff & ADB",
+                category = catAdb,
                 remediationAction = RemediationAction.OPEN_DEVELOPER_SETTINGS
             )
             devOptionsEnabled -> HealthCheckFinding(
                 id = "dev_mode",
-                title = "Entwickleroptionen sichtbar (ADB sicher aus)",
-                summary = "USB- und WLAN-Debugging sind deaktiviert.",
-                details = "Kein offener ADB-Zugang erkannt.",
+                title = trNonCompose("Entwickleroptionen sichtbar (ADB sicher aus)", "Developer Options visible (ADB safely off)"),
+                summary = trNonCompose("USB- und WLAN-Debugging sind deaktiviert.", "USB and Wireless debugging are disabled."),
+                details = trNonCompose("Kein offener ADB-Zugang erkannt.", "No exposed ADB debug interface detected."),
                 severity = CheckSeverity.INFO,
-                category = "Fernzugriff & ADB",
+                category = catAdb,
                 remediationAction = RemediationAction.OPEN_DEVELOPER_SETTINGS
             )
             else -> HealthCheckFinding(
                 id = "adb_ok",
-                title = "ADB & Fern-Debugging deaktiviert",
-                summary = "Kein aktives USB- oder WLAN-Debugging erkannt.",
-                details = "Angriffe über offene Android-Debug-Bridge-Ports sind blockiert.",
+                title = trNonCompose("ADB & Fern-Debugging deaktiviert", "ADB & Remote Debugging disabled"),
+                summary = trNonCompose("Kein aktives USB- oder WLAN-Debugging erkannt.", "No active USB or Wireless debugging detected."),
+                details = trNonCompose(
+                    "Angriffe über offene Android-Debug-Bridge-Ports sind blockiert.",
+                    "Attacks over exposed Android Debug Bridge ports are blocked."
+                ),
                 severity = CheckSeverity.OK,
-                category = "Fernzugriff & ADB"
+                category = catAdb
             )
         }
     }
@@ -227,34 +259,47 @@ class SystemHealthScanner(private val context: Context) {
         }
 
         val indicators = mutableListOf<String>()
-        if (foundSuPaths.isNotEmpty()) indicators.add("su-Binaries: ${foundSuPaths.joinToString()}")
-        if (hasTestKeys) indicators.add("Unsignierter System-Build (test-keys)")
-        if (foundRootApps.isNotEmpty()) indicators.add("Root-/Hooking-Pakete: ${foundRootApps.joinToString()}")
+        if (foundSuPaths.isNotEmpty()) indicators.add(trNonCompose("su-Binaries: ${foundSuPaths.joinToString()}", "su binaries: ${foundSuPaths.joinToString()}"))
+        if (hasTestKeys) indicators.add(trNonCompose("Unsignierter System-Build (test-keys)", "Unsigned system build (test-keys)"))
+        if (foundRootApps.isNotEmpty()) indicators.add(trNonCompose("Root-/Hooking-Pakete: ${foundRootApps.joinToString()}", "Root/hooking packages: ${foundRootApps.joinToString()}"))
         if (verifiedBootState.equals("orange", ignoreCase = true) || verifiedBootState.equals("red", ignoreCase = true)) {
-            indicators.add("Entsperrter Bootloader / Verified Boot: $verifiedBootState")
+            indicators.add(trNonCompose("Entsperrter Bootloader / Verified Boot: $verifiedBootState", "Unlocked bootloader / Verified Boot: $verifiedBootState"))
         }
         if (flashLocked == "0") {
-            indicators.add("Bootloader entsperrt (flash.locked=0)")
+            indicators.add(trNonCompose("Bootloader entsperrt (flash.locked=0)", "Bootloader unlocked (flash.locked=0)"))
         }
 
+        val catIntegrity = trNonCompose("System-Integrität", "System Integrity")
         return if (indicators.isNotEmpty()) {
             HealthCheckFinding(
                 id = "root_detected",
-                title = "Root-, Bootloader- oder System-Manipulation erkannt",
-                summary = "Hinweise auf Root-Zugriff, entsperrten Bootloader oder Hooking-Tools gefunden.",
-                details = "Gefundene Indikatoren: ${indicators.joinToString(" · ")}. Auf gerooteten Geräten könnten Schadprogramme die Systempartition verändern.",
+                title = trNonCompose("Root-, Bootloader- oder System-Manipulation erkannt", "Root, Bootloader, or System Tampering Detected"),
+                summary = trNonCompose(
+                    "Hinweise auf Root-Zugriff, entsperrten Bootloader oder Hooking-Tools gefunden.",
+                    "Indicators of root access, unlocked bootloader, or hooking frameworks were found."
+                ),
+                details = trNonCompose(
+                    "Gefundene Indikatoren: ${indicators.joinToString(" · ")}. Auf gerooteten Geräten könnten Schadprogramme die Systempartition verändern.",
+                    "Detected indicators: ${indicators.joinToString(" · ")}. On rooted devices, malware may be able to modify the system partition."
+                ),
                 severity = CheckSeverity.CRITICAL,
-                category = "System-Integrität"
+                category = catIntegrity
             )
         } else {
             val vbNote = if (!verifiedBootState.isNullOrBlank()) " (Verified Boot: $verifiedBootState)" else ""
             HealthCheckFinding(
                 id = "root_ok",
-                title = "Keine Root- oder Bootloader-Manipulation$vbNote",
-                summary = "Keine su-Binaries, Magisk/Xposed-Pakete oder test-keys erkannt.",
-                details = "Ohne Root ist die Android-Systempartition schreibgeschützt – normale Apps können sich nicht ins System verlagern.",
+                title = trNonCompose("Keine Root- oder Bootloader-Manipulation$vbNote", "No Root or Bootloader Tampering$vbNote"),
+                summary = trNonCompose(
+                    "Keine su-Binaries, Magisk/Xposed-Pakete oder test-keys erkannt.",
+                    "No su binaries, Magisk/Xposed packages, or test-keys detected."
+                ),
+                details = trNonCompose(
+                    "Ohne Root ist die Android-Systempartition schreibgeschützt – normale Apps können sich nicht ins System verlagern.",
+                    "Without root, Android's system partition is read-only – regular apps cannot relocate themselves into /system."
+                ),
                 severity = CheckSeverity.OK,
-                category = "System-Integrität"
+                category = catIntegrity
             )
         }
     }
@@ -264,31 +309,59 @@ class SystemHealthScanner(private val context: Context) {
         tamperedSystemUpdates: List<String>,
         totalSystemApps: Int
     ): HealthCheckFinding {
+        val catReloc = trNonCompose("System-Verlagerung", "System Partition Audit")
         return when {
             tamperedSystemUpdates.isNotEmpty() -> HealthCheckFinding(
                 id = "system_relocation_warn",
-                title = "${tamperedSystemUpdates.size} System-App-Update(s) aus unbekannter Quelle",
-                summary = "Folgende System-Pakete wurden nicht über den Play Store/Hersteller-Store aktualisiert: ${tamperedSystemUpdates.joinToString()}.",
-                details = "Prüfe diese Pakete in den App-Einstellungen und setze bei Verdacht Updates zurück ('Updates deinstallieren').",
+                title = trNonCompose(
+                    "${tamperedSystemUpdates.size} System-App-Update(s) aus unbekannter Quelle",
+                    "${tamperedSystemUpdates.size} system app update(s) from unknown source"
+                ),
+                summary = trNonCompose(
+                    "Folgende System-Pakete wurden nicht über den Play Store/Hersteller-Store aktualisiert: ${tamperedSystemUpdates.joinToString()}.",
+                    "The following system packages were not updated via Play Store or OEM store: ${tamperedSystemUpdates.joinToString()}."
+                ),
+                details = trNonCompose(
+                    "Prüfe diese Pakete in den App-Einstellungen und setze bei Verdacht Updates zurück ('Updates deinstallieren').",
+                    "Inspect these packages in App Settings and choose 'Uninstall updates' if suspicious."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "System-Verlagerung",
+                category = catReloc,
                 remediationAction = RemediationAction.OPEN_SECURITY_SETTINGS
             )
             rootDetected -> HealthCheckFinding(
                 id = "system_relocation_root",
-                title = "System-Verlagerung wegen Root nicht ausschließbar",
-                summary = "Da Root-/Bootloader-Indikatoren vorliegen, wäre eine Veränderung der Systempartition theoretisch möglich.",
-                details = "Bei Verdacht auf Kompromittierung eines gerooteten Geräts hilft nur das Neuflashen der offiziellen Hersteller-Firmware.",
+                title = trNonCompose(
+                    "System-Verlagerung wegen Root nicht ausschließbar",
+                    "System relocation cannot be ruled out due to root"
+                ),
+                summary = trNonCompose(
+                    "Da Root-/Bootloader-Indikatoren vorliegen, wäre eine Veränderung der Systempartition theoretisch möglich.",
+                    "Because root/bootloader indicators are present, system partition modification is theoretically possible."
+                ),
+                details = trNonCompose(
+                    "Bei Verdacht auf Kompromittierung eines gerooteten Geräts hilft nur das Neuflashen der offiziellen Hersteller-Firmware.",
+                    "If a rooted device is suspected to be compromised, only reflashing official stock firmware guarantees removal."
+                ),
                 severity = CheckSeverity.CRITICAL,
-                category = "System-Verlagerung"
+                category = catReloc
             )
             else -> HealthCheckFinding(
                 id = "system_relocation_ok",
-                title = "Systempartition geschützt · $totalSystemApps System-Pakete geprüft",
-                summary = "Keine System-App wurde über fremde/unbekannte Quellen überschrieben.",
-                details = "Auf einem nicht-gerooteten Android-Handy ist /system schreibgeschützt (Verified Boot / dm-verity). Deinstallierte Benutzer-Apps können sich dort nicht selbst einnisten.",
+                title = trNonCompose(
+                    "Systempartition geschützt · $totalSystemApps System-Pakete geprüft",
+                    "System partition protected · $totalSystemApps system packages audited"
+                ),
+                summary = trNonCompose(
+                    "Keine System-App wurde über fremde/unbekannte Quellen überschrieben.",
+                    "No system app was overwritten from untrusted or unknown sources."
+                ),
+                details = trNonCompose(
+                    "Auf einem nicht-gerooteten Android-Handy ist /system schreibgeschützt (Verified Boot / dm-verity). Deinstallierte Benutzer-Apps können sich dort nicht selbst einnisten.",
+                    "On a non-rooted Android device, /system is read-only (Verified Boot / dm-verity). Uninstalled user apps cannot persist there."
+                ),
                 severity = CheckSeverity.OK,
-                category = "System-Verlagerung"
+                category = catReloc
             )
         }
     }
@@ -309,24 +382,40 @@ class SystemHealthScanner(private val context: Context) {
             // Ignore
         }
 
+        val catMitm = trNonCompose("Zertifikate & MITM", "Certificates & MITM")
         return if (userCerts.isNotEmpty()) {
             HealthCheckFinding(
                 id = "user_ca_certs",
-                title = "${userCerts.size} benutzerdefinierte(s) Root-Zertifikat(e) installiert!",
-                summary = "Fremde CA-Zertifikate können verschlüsselten HTTPS-Datenverkehr mitlesen (MITM).",
-                details = "Entferne unbekannte Nutzerzertifikate unter Einstellungen → Sicherheit → Verschlüsselung & Anmeldedaten.",
+                title = trNonCompose(
+                    "${userCerts.size} benutzerdefinierte(s) Root-Zertifikat(e) installiert!",
+                    "${userCerts.size} user-installed root certificate(s) detected!"
+                ),
+                summary = trNonCompose(
+                    "Fremde CA-Zertifikate können verschlüsselten HTTPS-Datenverkehr mitlesen (MITM).",
+                    "Foreign CA certificates can intercept and decrypt HTTPS traffic (MITM)."
+                ),
+                details = trNonCompose(
+                    "Entferne unbekannte Nutzerzertifikate unter Einstellungen → Sicherheit → Verschlüsselung & Anmeldedaten.",
+                    "Remove unfamiliar user certificates under Settings → Security → Encryption & credentials."
+                ),
                 severity = CheckSeverity.CRITICAL,
-                category = "Zertifikate & MITM",
+                category = catMitm,
                 remediationAction = RemediationAction.OPEN_SECURITY_SETTINGS
             )
         } else {
             HealthCheckFinding(
                 id = "user_ca_ok",
-                title = "Keine fremden Nutzer-Zertifikate",
-                summary = "Kein verdächtiges MITM-Root-Zertifikat im Benutzerspeicher.",
-                details = "HTTPS vertraut nur offiziellen System-Zertifizierungsstellen.",
+                title = trNonCompose("Keine fremden Nutzer-Zertifikate", "No foreign user certificates"),
+                summary = trNonCompose(
+                    "Kein verdächtiges MITM-Root-Zertifikat im Benutzerspeicher.",
+                    "No suspicious MITM root certificate found in the user trust store."
+                ),
+                details = trNonCompose(
+                    "HTTPS vertraut nur offiziellen System-Zertifizierungsstellen.",
+                    "HTTPS trusts only official system Certificate Authorities."
+                ),
                 severity = CheckSeverity.OK,
-                category = "Zertifikate & MITM"
+                category = catMitm
             )
         }
     }
@@ -339,27 +428,44 @@ class SystemHealthScanner(private val context: Context) {
         val nonSystemAccessibility = accessibilityPkgs.filter { !isSystemPackage(pm, it) }
         val nonSystemAdmins = adminPkgs.filter { !isSystemPackage(pm, it) }
 
+        val catPersist = trNonCompose("Persistenz & Vollzugriff", "Persistence & Full Access")
         return if (nonSystemAccessibility.isNotEmpty() || nonSystemAdmins.isNotEmpty()) {
             val parts = mutableListOf<String>()
-            if (nonSystemAccessibility.isNotEmpty()) parts.add("Bedienungshilfen: ${nonSystemAccessibility.joinToString()}")
-            if (nonSystemAdmins.isNotEmpty()) parts.add("Geräte-Admins: ${nonSystemAdmins.joinToString()}")
+            if (nonSystemAccessibility.isNotEmpty()) {
+                parts.add(trNonCompose("Bedienungshilfen: ${nonSystemAccessibility.joinToString()}", "Accessibility: ${nonSystemAccessibility.joinToString()}"))
+            }
+            if (nonSystemAdmins.isNotEmpty()) {
+                parts.add(trNonCompose("Geräte-Admins: ${nonSystemAdmins.joinToString()}", "Device Admins: ${nonSystemAdmins.joinToString()}"))
+            }
             HealthCheckFinding(
                 id = "privileged_services",
-                title = "Erhöhte Rechte durch Drittanbieter-Apps aktiv",
-                summary = "${nonSystemAccessibility.size} Bedienungshilfe(n) & ${nonSystemAdmins.size} Geräte-Admin(s) aktiv.",
-                details = "Prüfe, ob du diese Dienste bewusst aktiviert hast: ${parts.joinToString(" · ")}.",
+                title = trNonCompose("Erhöhte Rechte durch Drittanbieter-Apps aktiv", "Elevated third-party privileges active"),
+                summary = trNonCompose(
+                    "${nonSystemAccessibility.size} Bedienungshilfe(n) & ${nonSystemAdmins.size} Geräte-Admin(s) aktiv.",
+                    "${nonSystemAccessibility.size} accessibility service(s) & ${nonSystemAdmins.size} device admin(s) active."
+                ),
+                details = trNonCompose(
+                    "Prüfe, ob du diese Dienste bewusst aktiviert hast: ${parts.joinToString(" · ")}.",
+                    "Verify you intentionally enabled these services: ${parts.joinToString(" · ")}."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "Persistenz & Vollzugriff",
+                category = catPersist,
                 remediationAction = RemediationAction.OPEN_ACCESSIBILITY_SETTINGS
             )
         } else {
             HealthCheckFinding(
                 id = "privileged_services_ok",
-                title = "Keine Drittanbieter-Bedienungshilfen oder Admins",
-                summary = "Keine fremde App besitzt Vollzugriff per Accessibility Service oder Device Admin.",
-                details = "Kein aktiver Persistenz-Missbrauch über Bedienungshilfen oder Geräte-Administratoren.",
+                title = trNonCompose("Keine Drittanbieter-Bedienungshilfen oder Admins", "No third-party accessibility or device admins"),
+                summary = trNonCompose(
+                    "Keine fremde App besitzt Vollzugriff per Accessibility Service oder Device Admin.",
+                    "No third-party app holds full control via Accessibility Service or Device Admin."
+                ),
+                details = trNonCompose(
+                    "Kein aktiver Persistenz-Missbrauch über Bedienungshilfen oder Geräte-Administratoren.",
+                    "No active persistence abuse detected via Accessibility Services or Device Administrators."
+                ),
                 severity = CheckSeverity.OK,
-                category = "Persistenz & Vollzugriff"
+                category = catPersist
             )
         }
     }
@@ -368,24 +474,37 @@ class SystemHealthScanner(private val context: Context) {
         val pm = context.packageManager
         val thirdPartyListeners = listenerPkgs.filter { !isSystemPackage(pm, it) && it != context.packageName }
 
+        val catNotif = trNonCompose("Nachrichten-Spionage", "Notification Spying")
         return if (thirdPartyListeners.isNotEmpty()) {
             HealthCheckFinding(
                 id = "notification_listeners",
-                title = "${thirdPartyListeners.size} App(s) mit Benachrichtigungs-Zugriff",
-                summary = "Apps mit diesem Recht können eingehende SMS-Codes (2FA), WhatsApp & Banking-Hinweise mitlesen.",
-                details = "Aktive Drittanbieter-Listener: ${thirdPartyListeners.joinToString()}. Entziehe unbekannten Apps sofort den Zugriff.",
+                title = trNonCompose(
+                    "${thirdPartyListeners.size} App(s) mit Benachrichtigungs-Zugriff",
+                    "${thirdPartyListeners.size} app(s) with Notification Access"
+                ),
+                summary = trNonCompose(
+                    "Apps mit diesem Recht können eingehende SMS-Codes (2FA), WhatsApp & Banking-Hinweise mitlesen.",
+                    "Apps with this permission can read incoming 2FA SMS codes, WhatsApp messages & banking alerts."
+                ),
+                details = trNonCompose(
+                    "Aktive Drittanbieter-Listener: ${thirdPartyListeners.joinToString()}. Entziehe unbekannten Apps sofort den Zugriff.",
+                    "Active third-party listeners: ${thirdPartyListeners.joinToString()}. Revoke access for any unknown apps."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "Nachrichten-Spionage",
+                category = catNotif,
                 remediationAction = RemediationAction.OPEN_NOTIFICATION_LISTENER_SETTINGS
             )
         } else {
             HealthCheckFinding(
                 id = "notification_listeners_ok",
-                title = "Kein fremder Benachrichtigungs-Zugriff aktiv",
-                summary = "Keine Drittanbieter-App liest deine Benachrichtigungen oder 2FA-Codes mit.",
-                details = "Notification-Listener-Berechtigungen sind sauber.",
+                title = trNonCompose("Kein fremder Benachrichtigungs-Zugriff aktiv", "No third-party notification listeners active"),
+                summary = trNonCompose(
+                    "Keine Drittanbieter-App liest deine Benachrichtigungen oder 2FA-Codes mit.",
+                    "No third-party app is reading your notifications or 2FA codes."
+                ),
+                details = trNonCompose("Notification-Listener-Berechtigungen sind sauber.", "Notification listener permissions are clean."),
                 severity = CheckSeverity.OK,
-                category = "Nachrichten-Spionage"
+                category = catNotif
             )
         }
     }
@@ -397,32 +516,57 @@ class SystemHealthScanner(private val context: Context) {
             BackdoorRiskEvaluator.isSideloadedInstaller(getInstallerPackage(pm, pkg))
         }
 
+        val catKeylogger = trNonCompose("Keylogger-Prüfung", "Keylogger Check")
         return when {
             sideloadedKeyboards.isNotEmpty() -> HealthCheckFinding(
                 id = "sideloaded_keyboard",
-                title = "Sideloaded Tastatur-App aktiv (Keylogger-Risiko!)",
-                summary = "Eine nicht aus dem Play Store stammende Tastatur ist aktiviert: ${sideloadedKeyboards.joinToString()}.",
-                details = "Tastaturen können jedes eingegebene Passwort mitlesen. Deaktiviere unbekannte Tastaturen sofort!",
+                title = trNonCompose(
+                    "Sideloaded Tastatur-App aktiv (Keylogger-Risiko!)",
+                    "Sideloaded keyboard app enabled (Keylogger risk!)"
+                ),
+                summary = trNonCompose(
+                    "Eine nicht aus dem Play Store stammende Tastatur ist aktiviert: ${sideloadedKeyboards.joinToString()}.",
+                    "A keyboard installed outside official app stores is active: ${sideloadedKeyboards.joinToString()}."
+                ),
+                details = trNonCompose(
+                    "Tastaturen können jedes eingegebene Passwort mitlesen. Deaktiviere unbekannte Tastaturen sofort!",
+                    "Keyboards can capture every password you type. Disable unfamiliar keyboards immediately!"
+                ),
                 severity = CheckSeverity.CRITICAL,
-                category = "Keylogger-Prüfung",
+                category = catKeylogger,
                 remediationAction = RemediationAction.OPEN_INPUT_METHOD_SETTINGS
             )
             thirdPartyKeyboards.isNotEmpty() -> HealthCheckFinding(
                 id = "third_party_keyboard",
-                title = "${thirdPartyKeyboards.size} Drittanbieter-Tastatur(en) aktiviert",
-                summary = "Aktivierte Tastaturen: ${thirdPartyKeyboards.joinToString()}.",
-                details = "Nutze für sensible Passwörter möglichst nur vertrauenswürdige Standard-Tastaturen (z. B. Gboard / Samsung Keyboard).",
+                title = trNonCompose(
+                    "${thirdPartyKeyboards.size} Drittanbieter-Tastatur(en) aktiviert",
+                    "${thirdPartyKeyboards.size} third-party keyboard(s) enabled"
+                ),
+                summary = trNonCompose(
+                    "Aktivierte Tastaturen: ${thirdPartyKeyboards.joinToString()}.",
+                    "Enabled keyboards: ${thirdPartyKeyboards.joinToString()}."
+                ),
+                details = trNonCompose(
+                    "Nutze für sensible Passwörter möglichst nur vertrauenswürdige Standard-Tastaturen (z. B. Gboard / Samsung Keyboard).",
+                    "For sensitive passwords, prefer trusted default keyboards (e.g., Gboard or Samsung Keyboard)."
+                ),
                 severity = CheckSeverity.INFO,
-                category = "Keylogger-Prüfung",
+                category = catKeylogger,
                 remediationAction = RemediationAction.OPEN_INPUT_METHOD_SETTINGS
             )
             else -> HealthCheckFinding(
                 id = "keyboard_ok",
-                title = "Nur System-Tastaturen aktiviert",
-                summary = "Keine verdächtige Drittanbieter- oder Keylogger-Tastatur erkannt.",
-                details = "Deine Eingabemethoden stammen ausschließlich vom System.",
+                title = trNonCompose("Nur System-Tastaturen aktiviert", "Only system keyboards enabled"),
+                summary = trNonCompose(
+                    "Keine verdächtige Drittanbieter- oder Keylogger-Tastatur erkannt.",
+                    "No suspicious third-party or keylogger keyboard detected."
+                ),
+                details = trNonCompose(
+                    "Deine Eingabemethoden stammen ausschließlich vom System.",
+                    "All enabled input methods come exclusively from the system."
+                ),
                 severity = CheckSeverity.OK,
-                category = "Keylogger-Prüfung"
+                category = catKeylogger
             )
         }
     }
@@ -440,24 +584,37 @@ class SystemHealthScanner(private val context: Context) {
             1
         }
 
+        val catProt = trNonCompose("System-Schutz", "System Protection")
         return if (verifierEnabled == 0 || consent < 0) {
             HealthCheckFinding(
                 id = "play_protect_off",
-                title = "App-Prüfung (Play Protect) ist deaktiviert!",
-                summary = "Schadsoftware schaltet häufig Google Play Protect ab, um unbemerkt weitere Apps nachzuladen.",
-                details = "Öffne den Google Play Store → Profilbild → Play Protect und aktiviere 'Apps mit Play Protect scannen' wieder.",
+                title = trNonCompose("App-Prüfung (Play Protect) ist deaktiviert!", "App Verification (Play Protect) is disabled!"),
+                summary = trNonCompose(
+                    "Schadsoftware schaltet häufig Google Play Protect ab, um unbemerkt weitere Apps nachzuladen.",
+                    "Malware often disables Google Play Protect to silently install additional payloads."
+                ),
+                details = trNonCompose(
+                    "Öffne den Google Play Store → Profilbild → Play Protect und aktiviere 'Apps mit Play Protect scannen' wieder.",
+                    "Open Google Play Store → Profile icon → Play Protect and re-enable 'Scan apps with Play Protect'."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "System-Schutz",
+                category = catProt,
                 remediationAction = RemediationAction.OPEN_SECURITY_SETTINGS
             )
         } else {
             HealthCheckFinding(
                 id = "play_protect_ok",
-                title = "Android App-Verifizierung aktiv",
-                summary = "Die systemseitige App-Überprüfung (Play Protect) wurde nicht deaktiviert.",
-                details = "Neu installierte Pakete werden zusätzlich vom System geprüft.",
+                title = trNonCompose("Android App-Verifizierung aktiv", "Android App Verification active"),
+                summary = trNonCompose(
+                    "Die systemseitige App-Überprüfung (Play Protect) wurde nicht deaktiviert.",
+                    "System app verification (Play Protect) has not been disabled."
+                ),
+                details = trNonCompose(
+                    "Neu installierte Pakete werden zusätzlich vom System geprüft.",
+                    "Newly installed packages are verified by Android's built-in scanner."
+                ),
                 severity = CheckSeverity.OK,
-                category = "System-Schutz"
+                category = catProt
             )
         }
     }
@@ -470,32 +627,51 @@ class SystemHealthScanner(private val context: Context) {
         val isEncrypted = encryptionStatus == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE ||
             encryptionStatus == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER
 
+        val catDevice = trNonCompose("Geräteschutz", "Device Protection")
         return when {
             !isDeviceSecure -> HealthCheckFinding(
                 id = "lock_missing",
-                title = "Keine sichere Displaysperre erkannt",
-                summary = "Das Gerät hat keine PIN-, Passwort- oder Biometrie-Sperre.",
-                details = "Richte eine sichere Displaysperre in den Android-Sicherheitseinstellungen ein.",
+                title = trNonCompose("Keine sichere Displaysperre erkannt", "No secure screen lock detected"),
+                summary = trNonCompose(
+                    "Das Gerät hat keine PIN-, Passwort- oder Biometrie-Sperre.",
+                    "This device has no PIN, password, or biometric lock enabled."
+                ),
+                details = trNonCompose(
+                    "Richte eine sichere Displaysperre in den Android-Sicherheitseinstellungen ein.",
+                    "Configure a strong screen lock in Android Security settings."
+                ),
                 severity = CheckSeverity.CRITICAL,
-                category = "Geräteschutz",
+                category = catDevice,
                 remediationAction = RemediationAction.OPEN_SECURITY_SETTINGS
             )
             !isEncrypted -> HealthCheckFinding(
                 id = "encryption_warn",
-                title = "Gerätespeicher-Verschlüsselung unklar",
-                summary = "Displaysperre ist aktiv, Verschlüsselungsstatus konnte nicht bestätigt werden.",
-                details = "Prüfe unter Sicherheit → Verschlüsselung, dass der Speicher verschlüsselt ist.",
+                title = trNonCompose("Gerätespeicher-Verschlüsselung unklar", "Device storage encryption unverified"),
+                summary = trNonCompose(
+                    "Displaysperre ist aktiv, Verschlüsselungsstatus konnte nicht bestätigt werden.",
+                    "Screen lock is active, but storage encryption status could not be confirmed."
+                ),
+                details = trNonCompose(
+                    "Prüfe unter Sicherheit → Verschlüsselung, dass der Speicher verschlüsselt ist.",
+                    "Check Settings → Security → Encryption to confirm device storage is encrypted."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "Geräteschutz",
+                category = catDevice,
                 remediationAction = RemediationAction.OPEN_SECURITY_SETTINGS
             )
             else -> HealthCheckFinding(
                 id = "device_lock_ok",
-                title = "Displaysperre & Speicherverschlüsselung aktiv",
-                summary = "Sperrbildschirm und Android-Speicherverschlüsselung sind aktiv.",
-                details = "Lokale Daten sind im gesperrten Zustand kryptografisch abgesichert.",
+                title = trNonCompose("Displaysperre & Speicherverschlüsselung aktiv", "Screen lock & storage encryption active"),
+                summary = trNonCompose(
+                    "Sperrbildschirm und Android-Speicherverschlüsselung sind aktiv.",
+                    "Lock screen and Android storage encryption are active."
+                ),
+                details = trNonCompose(
+                    "Lokale Daten sind im gesperrten Zustand kryptografisch abgesichert.",
+                    "Local data is cryptographically protected while the device is locked."
+                ),
                 severity = CheckSeverity.OK,
-                category = "Geräteschutz"
+                category = catDevice
             )
         }
     }
@@ -503,56 +679,76 @@ class SystemHealthScanner(private val context: Context) {
     private fun checkSecurityPatchLevel(): HealthCheckFinding {
         val patch = Build.VERSION.SECURITY_PATCH
         val ageDays = BackdoorRiskEvaluator.evaluateSecurityPatchAgeDays(patch)
+        val catUpdates = trNonCompose("System-Updates", "System Updates")
         return when {
             ageDays == null -> HealthCheckFinding(
                 id = "patch_unknown",
-                title = "Sicherheits-Patchstand: $patch",
+                title = trNonCompose("Sicherheits-Patchstand: $patch", "Security Patch Level: $patch"),
                 summary = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}).",
-                details = "Prüfe regelmäßig auf Android-Sicherheitsupdates.",
+                details = trNonCompose("Prüfe regelmäßig auf Android-Sicherheitsupdates.", "Check regularly for Android security updates."),
                 severity = CheckSeverity.INFO,
-                category = "System-Updates"
+                category = catUpdates
             )
             ageDays > 180 -> HealthCheckFinding(
                 id = "patch_outdated",
-                title = "Android-Sicherheitsupdate veraltet ($patch)",
-                summary = "Der letzte Sicherheitspatch ist über ${ageDays / 30} Monate alt.",
-                details = "Prüfe auf System- & Google-Play-Systemupdates.",
+                title = trNonCompose("Android-Sicherheitsupdate veraltet ($patch)", "Android security patch outdated ($patch)"),
+                summary = trNonCompose(
+                    "Der letzte Sicherheitspatch ist über ${ageDays / 30} Monate alt.",
+                    "Your last security patch is over ${ageDays / 30} months old."
+                ),
+                details = trNonCompose(
+                    "Prüfe auf System- & Google-Play-Systemupdates.",
+                    "Check for Android system and Google Play system updates."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "System-Updates",
+                category = catUpdates,
                 remediationAction = RemediationAction.OPEN_SECURITY_SETTINGS
             )
             else -> HealthCheckFinding(
                 id = "patch_ok",
-                title = "Android-Sicherheitsupdate aktuell ($patch)",
-                summary = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · vor ca. $ageDays Tagen gepatcht.",
-                details = "System-Patchlevel ist aktuell.",
+                title = trNonCompose("Android-Sicherheitsupdate aktuell ($patch)", "Android security patch up to date ($patch)"),
+                summary = trNonCompose(
+                    "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · vor ca. $ageDays Tagen gepatcht.",
+                    "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · patched ~$ageDays days ago."
+                ),
+                details = trNonCompose("System-Patchlevel ist aktuell.", "System security patch level is current."),
                 severity = CheckSeverity.OK,
-                category = "System-Updates"
+                category = catUpdates
             )
         }
     }
 
     private fun checkWebViewEngine(): HealthCheckFinding {
         val webViewPkg = WebViewCompat.getCurrentWebViewPackage(context)
-        val version = webViewPkg?.versionName ?: "Unbekannt"
+        val version = webViewPkg?.versionName ?: trNonCompose("Unbekannt", "Unknown")
         val majorVersion = version.substringBefore('.').toIntOrNull() ?: 0
+        val catEngine = trNonCompose("Browser-Engine", "Browser Engine")
         return if (majorVersion in 1..119) {
             HealthCheckFinding(
                 id = "webview_old",
-                title = "Veraltete WebView-Engine ($version)",
-                summary = "Bitte Android System WebView im Play Store aktualisieren!",
-                details = "Eine aktuelle WebView schließt Browser-Sicherheitslücken.",
+                title = trNonCompose("Veraltete WebView-Engine ($version)", "Outdated WebView engine ($version)"),
+                summary = trNonCompose(
+                    "Bitte Android System WebView im Play Store aktualisieren!",
+                    "Please update Android System WebView via Google Play Store!"
+                ),
+                details = trNonCompose(
+                    "Eine aktuelle WebView schließt Browser-Sicherheitslücken.",
+                    "An up-to-date WebView closes known browser vulnerabilities."
+                ),
                 severity = CheckSeverity.WARNING,
-                category = "Browser-Engine"
+                category = catEngine
             )
         } else {
             HealthCheckFinding(
                 id = "webview_ok",
-                title = "WebView-Engine aktuell ($version)",
+                title = trNonCompose("WebView-Engine aktuell ($version)", "WebView engine up to date ($version)"),
                 summary = "Provider: ${webViewPkg?.packageName ?: "Android System WebView"}",
-                details = "Safe Browsing, HTTPS-Only und Werbeblocker laufen auf einer modernen Browser-Engine.",
+                details = trNonCompose(
+                    "Safe Browsing, HTTPS-Only und Werbeblocker laufen auf einer modernen Browser-Engine.",
+                    "Safe Browsing, HTTPS-Only, and the ad blocker run on a modern browser engine."
+                ),
                 severity = CheckSeverity.OK,
-                category = "Browser-Engine"
+                category = catEngine
             )
         }
     }

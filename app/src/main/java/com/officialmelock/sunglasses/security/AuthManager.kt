@@ -5,6 +5,7 @@ package com.officialmelock.sunglasses.security
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.officialmelock.sunglasses.i18n.trNonCompose
 
 /**
  * Manages master password AND optional Decoy (Köder) password creation, verification,
@@ -47,7 +48,10 @@ class AuthManager(context: Context) {
         if (password.length < PasswordHasher.MIN_PASSWORD_LENGTH) {
             return Result.failure(
                 IllegalArgumentException(
-                    "Das Passwort muss mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen lang sein."
+                    trNonCompose(
+                        "Das Passwort muss mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen lang sein.",
+                        "Password must be at least ${PasswordHasher.MIN_PASSWORD_LENGTH} characters long."
+                    )
                 )
             )
         }
@@ -131,14 +135,24 @@ class AuthManager(context: Context) {
         if (newPassword.length < PasswordHasher.MIN_PASSWORD_LENGTH) {
             return Result.failure(
                 IllegalArgumentException(
-                    "Das neue Passwort muss mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen lang sein."
+                    trNonCompose(
+                        "Das neue Passwort muss mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen lang sein.",
+                        "The new password must be at least ${PasswordHasher.MIN_PASSWORD_LENGTH} characters long."
+                    )
                 )
             )
         }
         return when (val verify = verifyPassword(currentPassword)) {
             is VerifyOutcome.Success -> {
                 if (verify.isDecoyMode) {
-                    return Result.failure(IllegalArgumentException("Das aktuelle Master-Passwort ist nicht korrekt."))
+                    return Result.failure(
+                        IllegalArgumentException(
+                            trNonCompose(
+                                "Das aktuelle Master-Passwort ist nicht korrekt.",
+                                "The current master password is incorrect."
+                            )
+                        )
+                    )
                 }
                 // Ensure new real password doesn't collide with configured decoy password
                 val decoyHash = prefs.getString(KEY_ENCRYPTED_DECOY_HASH, null)?.let { KeystoreCrypto.decrypt(it) }
@@ -147,17 +161,32 @@ class AuthManager(context: Context) {
                     val collides = try { PasswordHasher.verifyPassword(c, decoyHash) } finally { c.fill('\u0000') }
                     if (collides) {
                         return Result.failure(
-                            IllegalArgumentException("Das Master-Passwort darf nicht identisch mit dem Köder-Passwort sein.")
+                            IllegalArgumentException(
+                                trNonCompose(
+                                    "Das Master-Passwort darf nicht identisch mit dem Köder-Passwort sein.",
+                                    "The master password cannot be identical to the decoy password."
+                                )
+                            )
                         )
                     }
                 }
                 setupInitialPassword(newPassword)
             }
             is VerifyOutcome.LockedOut -> Result.failure(
-                IllegalStateException("Zu viele Fehlversuche. Bitte warte ${verify.remainingSeconds} Sekunden.")
+                IllegalStateException(
+                    trNonCompose(
+                        "Zu viele Fehlversuche. Bitte warte ${verify.remainingSeconds} Sekunden.",
+                        "Too many failed attempts. Please wait ${verify.remainingSeconds} seconds."
+                    )
+                )
             )
             else -> Result.failure(
-                IllegalArgumentException("Das aktuelle Passwort ist nicht korrekt.")
+                IllegalArgumentException(
+                    trNonCompose(
+                        "Das aktuelle Passwort ist nicht korrekt.",
+                        "The current password is incorrect."
+                    )
+                )
             )
         }
     }
@@ -166,19 +195,34 @@ class AuthManager(context: Context) {
         if (decoyPassword.length < PasswordHasher.MIN_PASSWORD_LENGTH) {
             return Result.failure(
                 IllegalArgumentException(
-                    "Das Köder-Passwort muss mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen lang sein."
+                    trNonCompose(
+                        "Das Köder-Passwort muss mindestens ${PasswordHasher.MIN_PASSWORD_LENGTH} Zeichen lang sein.",
+                        "The decoy password must be at least ${PasswordHasher.MIN_PASSWORD_LENGTH} characters long."
+                    )
                 )
             )
         }
         if (currentRealPassword == decoyPassword) {
             return Result.failure(
-                IllegalArgumentException("Das Köder-Passwort muss sich vom echten Master-Passwort unterscheiden!")
+                IllegalArgumentException(
+                    trNonCompose(
+                        "Das Köder-Passwort muss sich vom echten Master-Passwort unterscheiden!",
+                        "The decoy password must be different from your real master password!"
+                    )
+                )
             )
         }
         return when (val verify = verifyPassword(currentRealPassword)) {
             is VerifyOutcome.Success -> {
                 if (verify.isDecoyMode) {
-                    return Result.failure(IllegalArgumentException("Bitte das echte Master-Passwort eingeben."))
+                    return Result.failure(
+                        IllegalArgumentException(
+                            trNonCompose(
+                                "Bitte das echte Master-Passwort eingeben.",
+                                "Please enter the real master password."
+                            )
+                        )
+                    )
                 }
                 val chars = decoyPassword.toCharArray()
                 try {
@@ -191,9 +235,21 @@ class AuthManager(context: Context) {
                 }
             }
             is VerifyOutcome.LockedOut -> Result.failure(
-                IllegalStateException("Gesperrt für ${verify.remainingSeconds} Sekunden.")
+                IllegalStateException(
+                    trNonCompose(
+                        "Gesperrt für ${verify.remainingSeconds} Sekunden.",
+                        "Locked out for ${verify.remainingSeconds} seconds."
+                    )
+                )
             )
-            else -> Result.failure(IllegalArgumentException("Das echte Master-Passwort ist nicht korrekt."))
+            else -> Result.failure(
+                IllegalArgumentException(
+                    trNonCompose(
+                        "Das echte Master-Passwort ist nicht korrekt.",
+                        "The real master password is incorrect."
+                    )
+                )
+            )
         }
     }
 
@@ -201,12 +257,26 @@ class AuthManager(context: Context) {
         return when (val verify = verifyPassword(currentRealPassword)) {
             is VerifyOutcome.Success -> {
                 if (verify.isDecoyMode) {
-                    return Result.failure(IllegalArgumentException("Bitte das echte Master-Passwort eingeben."))
+                    return Result.failure(
+                        IllegalArgumentException(
+                            trNonCompose(
+                                "Bitte das echte Master-Passwort eingeben.",
+                                "Please enter the real master password."
+                            )
+                        )
+                    )
                 }
                 prefs.edit().remove(KEY_ENCRYPTED_DECOY_HASH).apply()
                 Result.success(Unit)
             }
-            else -> Result.failure(IllegalArgumentException("Das echte Master-Passwort ist nicht korrekt."))
+            else -> Result.failure(
+                IllegalArgumentException(
+                    trNonCompose(
+                        "Das echte Master-Passwort ist nicht korrekt.",
+                        "The real master password is incorrect."
+                    )
+                )
+            )
         }
     }
 

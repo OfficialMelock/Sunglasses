@@ -7,20 +7,24 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.os.Build
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.Locale
 
-enum class SignatureTrustLevel(val label: String) {
-    PLATFORM_SYSTEM("Offizielle Android-Plattform-Signatur"),
-    VERIFIED_OEM("Verifizierte Hersteller-/Google-Signatur"),
-    OWN_DEVELOPER_KEY("Eigene App (selber Entwickler-Schlüssel)"),
-    VERIFIED_VENDOR_PRELOAD("Vorinstallierte Partner-App (z. B. Meta)"),
-    TRUSTED_STORE_THIRD_PARTY("Drittanbieter (offizieller Store)"),
-    UNVERIFIED_SIDELOAD("Unbekannte Sideload-Signatur"),
-    DEBUG_KEY_DANGER("Unsicherer Debug-Schlüssel (CN=Android Debug)")
+enum class SignatureTrustLevel(private val labelDe: String, private val labelEn: String) {
+    PLATFORM_SYSTEM("Offizielle Android-Plattform-Signatur", "Official Android Platform Signature"),
+    VERIFIED_OEM("Verifizierte Hersteller-/Google-Signatur", "Verified OEM / Google Signature"),
+    OWN_DEVELOPER_KEY("Eigene App (selber Entwickler-Schlüssel)", "Own App (Same Developer Key)"),
+    VERIFIED_VENDOR_PRELOAD("Vorinstallierte Partner-App (z. B. Meta)", "Preinstalled Partner App (e.g., Meta)"),
+    TRUSTED_STORE_THIRD_PARTY("Drittanbieter (offizieller Store)", "Third-Party (Official Store)"),
+    UNVERIFIED_SIDELOAD("Unbekannte Sideload-Signatur", "Unverified Sideload Signature"),
+    DEBUG_KEY_DANGER("Unsicherer Debug-Schlüssel (CN=Android Debug)", "Insecure Debug Key (CN=Android Debug)");
+
+    val label: String
+        get() = trNonCompose(labelDe, labelEn)
 }
 
 data class ApkSignatureReport(
@@ -91,23 +95,42 @@ object SignatureAnalyzer {
         isSystemApp: Boolean
     ): String? {
         if (packageName in PREINSTALLED_META_SERVICES_PACKAGES) {
-            return "Offizielle vorinstallierte Meta-Systemkomponente (kein Hacker-Angriff – '1 Hacker Way' ist die echte Adresse des Meta-Hauptquartiers). Kann bei Wunsch nach weniger Hintergrund-Tracking in der App-Info gefahrlos auf 'Deaktivieren' gestellt werden."
+            return trNonCompose(
+                "Offizielle vorinstallierte Meta-Systemkomponente (kein Hacker-Angriff – '1 Hacker Way' ist die echte Adresse des Meta-Hauptquartiers). Kann bei Wunsch nach weniger Hintergrund-Tracking in der App-Info gefahrlos auf 'Deaktivieren' gestellt werden.",
+                "Official preinstalled Meta system component (not a hack – '1 Hacker Way' is Meta's actual headquarters street address). Can safely be disabled in App Info if you want less background tracking."
+            )
         }
         return when (trustLevel) {
-            SignatureTrustLevel.OWN_DEVELOPER_KEY ->
-                "Signiert mit demselben Entwickler-Schlüssel wie Sunglasses selbst (deine eigene / interne App)."
-            SignatureTrustLevel.DEBUG_KEY_DANGER ->
-                "Achtung: Mit einem fremden Entwickler-/Debug-Zertifikat signiert! Außer bei selbst gebauten Apps ist dies ein starkes Indiz für manipulierte/bösartige APKs."
-            SignatureTrustLevel.PLATFORM_SYSTEM ->
-                "Kryptografisch per checkSignatures mit dem Android-Systemschlüssel ('android') bestätigt – kann nicht von Schadsoftware gefälscht werden."
-            SignatureTrustLevel.VERIFIED_OEM ->
-                "Kryptografisch per checkSignatures mit offiziellem Hersteller-/Google-Zertifikat bestätigt."
-            SignatureTrustLevel.UNVERIFIED_SIDELOAD ->
-                "Nicht aus einem offiziellen Store installiert und nicht vom Gerätehersteller signiert – Herkunft genau prüfen."
-            SignatureTrustLevel.VERIFIED_VENDOR_PRELOAD ->
-                "Ab Werk vorinstallierte Partner-Systemkomponente (nur deaktivierbar, nicht deinstallierbar)."
+            SignatureTrustLevel.OWN_DEVELOPER_KEY -> trNonCompose(
+                "Signiert mit demselben Entwickler-Schlüssel wie Sunglasses selbst (deine eigene / interne App).",
+                "Signed with the exact same developer key as Sunglasses itself (your own / internal app)."
+            )
+            SignatureTrustLevel.DEBUG_KEY_DANGER -> trNonCompose(
+                "Achtung: Mit einem fremden Entwickler-/Debug-Zertifikat signiert! Außer bei selbst gebauten Apps ist dies ein starkes Indiz für manipulierte/bösartige APKs.",
+                "Warning: Signed with a foreign developer/debug certificate! Except for self-built apps, this is a strong indicator of tampered or malicious APKs."
+            )
+            SignatureTrustLevel.PLATFORM_SYSTEM -> trNonCompose(
+                "Kryptografisch per checkSignatures mit dem Android-Systemschlüssel ('android') bestätigt – kann nicht von Schadsoftware gefälscht werden.",
+                "Cryptographically verified via checkSignatures against the Android platform key ('android') – cannot be forged by malware."
+            )
+            SignatureTrustLevel.VERIFIED_OEM -> trNonCompose(
+                "Kryptografisch per checkSignatures mit offiziellem Hersteller-/Google-Zertifikat bestätigt.",
+                "Cryptographically verified via checkSignatures against an official OEM/Google certificate."
+            )
+            SignatureTrustLevel.UNVERIFIED_SIDELOAD -> trNonCompose(
+                "Nicht aus einem offiziellen Store installiert und nicht vom Gerätehersteller signiert – Herkunft genau prüfen.",
+                "Not installed from an official store and not signed by the device manufacturer – verify its origin carefully."
+            )
+            SignatureTrustLevel.VERIFIED_VENDOR_PRELOAD -> trNonCompose(
+                "Ab Werk vorinstallierte Partner-Systemkomponente (nur deaktivierbar, nicht deinstallierbar).",
+                "Factory-preinstalled partner system component (can be disabled, not uninstalled)."
+            )
             SignatureTrustLevel.TRUSTED_STORE_THIRD_PARTY ->
-                if (isSystemApp) "Vorinstallierte Systemkomponente." else "Reguläre Store-App mit eigenem Entwickler-Zertifikat."
+                if (isSystemApp) {
+                    trNonCompose("Vorinstallierte Systemkomponente.", "Preinstalled system component.")
+                } else {
+                    trNonCompose("Reguläre Store-App mit eigenem Entwickler-Zertifikat.", "Regular store app with its own developer certificate.")
+                }
         }
     }
 }
@@ -161,16 +184,16 @@ object ApkSignatureInspector {
         val isOwnDeveloper = matchesOwnDeveloperSignature(pm, packageName, selfPackageName)
         val firstCertBytes = extractPrimarySigningCertBytes(pm, packageName)
 
-        var subjectDn = "Unbekanntes Zertifikat"
-        var fingerprint = "Nicht verfügbar"
+        var subjectDn = trNonCompose("Unbekanntes Zertifikat", "Unknown certificate")
+        var fingerprint = trNonCompose("Nicht verfügbar", "Unavailable")
         if (firstCertBytes != null) {
             fingerprint = SignatureAnalyzer.formatSha256(firstCertBytes)
             subjectDn = try {
                 val cf = CertificateFactory.getInstance("X.509")
                 val cert = cf.generateCertificate(ByteArrayInputStream(firstCertBytes)) as X509Certificate
-                cert.subjectX500Principal?.name ?: cert.subjectDN?.name ?: "Unbekannt"
+                cert.subjectX500Principal?.name ?: cert.subjectDN?.name ?: trNonCompose("Unbekannt", "Unknown")
             } catch (_: Exception) {
-                "Zertifikat nicht lesbar"
+                trNonCompose("Zertifikat nicht lesbar", "Certificate unreadable")
             }
         }
 

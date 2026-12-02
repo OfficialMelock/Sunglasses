@@ -5,15 +5,19 @@ package com.officialmelock.sunglasses.security
 
 import com.officialmelock.sunglasses.browser.AdBlockerEngine
 import com.officialmelock.sunglasses.browser.UrlSecurityPolicy
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.util.Locale
 
-enum class LinkRiskLevel(val label: String) {
-    SAFE("Unauffällig"),
-    CAUTION("Vorsicht / Verdächtig"),
-    DANGEROUS("Hohe Phishing- / Malware-Gefahr!")
+enum class LinkRiskLevel(private val labelDe: String, private val labelEn: String) {
+    SAFE("Unauffällig", "Clean / Low Risk"),
+    CAUTION("Vorsicht / Verdächtig", "Caution / Suspicious"),
+    DANGEROUS("Hohe Phishing- / Malware-Gefahr!", "High Phishing / Malware Risk!");
+
+    val label: String
+        get() = trNonCompose(labelDe, labelEn)
 }
 
 data class LinkAnalysisReport(
@@ -135,10 +139,20 @@ object PhishingLinkAnalyzer {
         var score = 0
 
         if (effectiveChain.size > 1) {
-            flags.add("Kurzlink / Weiterleitung über ${effectiveChain.size - 1} Zwischenstation(en) aufgelöst.")
+            flags.add(
+                trNonCompose(
+                    "Kurzlink / Weiterleitung über ${effectiveChain.size - 1} Zwischenstation(en) aufgelöst.",
+                    "Shortlink / redirect resolved across ${effectiveChain.size - 1} intermediate hop(s)."
+                )
+            )
             if (effectiveChain.size >= 4) {
                 score += 20
-                flags.add("Ungewöhnlich lange Weiterleitungskette (${effectiveChain.size} Hops) – typisch für Tracking/Phishing.")
+                flags.add(
+                    trNonCompose(
+                        "Ungewöhnlich lange Weiterleitungskette (${effectiveChain.size} Hops) – typisch für Tracking/Phishing.",
+                        "Unusually long redirect chain (${effectiveChain.size} hops) – typical of tracking or phishing."
+                    )
+                )
             }
         }
 
@@ -148,16 +162,26 @@ object PhishingLinkAnalyzer {
 
         for (candidate in urlsToInspect) {
             val isFinal = candidate == finalUrl
-            val prefix = if (urlsToInspect.size > 1 && !isFinal) "[Start-Link] " else ""
+            val prefix = if (urlsToInspect.size > 1 && !isFinal) trNonCompose("[Start-Link] ", "[Initial Link] ") else ""
 
             val scheme = candidate.substringBefore(':', "").lowercase(Locale.ROOT)
             if (scheme == "http") {
                 score += 20
-                flags.add("${prefix}Unverschlüsselte HTTP-Verbindung (kein HTTPS – Daten können mitgelesen werden).")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Unverschlüsselte HTTP-Verbindung (kein HTTPS – Daten können mitgelesen werden).",
+                        "${prefix}Unencrypted HTTP connection (no HTTPS – traffic can be intercepted)."
+                    )
+                )
             } else if (scheme != "https") {
                 score += 80
                 blockedSchemeOrDownload = true
-                flags.add("${prefix}Gefährliches Protokoll ($scheme://) – kann Apps starten oder Schadcode ausführen!")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Gefährliches Protokoll ($scheme://) – kann Apps starten oder Schadcode ausführen!",
+                        "${prefix}Dangerous protocol ($scheme://) – can launch apps or execute malicious payloads!"
+                    )
+                )
                 continue
             }
 
@@ -168,11 +192,21 @@ object PhishingLinkAnalyzer {
                         UrlSecurityPolicy.BlockCategory.DOWNLOAD_BLOCKED -> {
                             score += 65
                             blockedSchemeOrDownload = true
-                            flags.add("${prefix}Direkter Datei-/APK-/Skript-Download erkannt! Hohes Malware-Risiko.")
+                            flags.add(
+                                trNonCompose(
+                                    "${prefix}Direkter Datei-/APK-/Skript-Download erkannt! Hohes Malware-Risiko.",
+                                    "${prefix}Direct file/APK/script download detected! High malware risk."
+                                )
+                            )
                         }
                         UrlSecurityPolicy.BlockCategory.MALICIOUS_HOST -> {
                             score += 70
-                            flags.add("${prefix}Domain steht auf der Sunglasses Werbe-/Malware-/Spam-Blocklist!")
+                            flags.add(
+                                trNonCompose(
+                                    "${prefix}Domain steht auf der Sunglasses Werbe-/Malware-/Spam-Blocklist!",
+                                    "${prefix}Domain is listed on the Sunglasses ad/malware/spam blocklist!"
+                                )
+                            )
                         }
                         else -> {
                             score += 60
@@ -189,21 +223,36 @@ object PhishingLinkAnalyzer {
             } catch (_: Exception) {
                 score += 50
                 blockedSchemeOrDownload = true
-                flags.add("${prefix}Manipulierte oder ungültige URL-Syntax.")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Manipulierte oder ungültige URL-Syntax.",
+                        "${prefix}Tampered or invalid URL syntax."
+                    )
+                )
                 continue
             }
 
             val rawAuthority = uri.rawAuthority.orEmpty()
             if (rawAuthority.contains('@')) {
                 score += 60
-                flags.add("${prefix}'@'-Täuschungstrick erkannt! Die echte Ziel-Domain steht erst hinter dem '@'.")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}'@'-Täuschungstrick erkannt! Die echte Ziel-Domain steht erst hinter dem '@'.",
+                        "${prefix}'@' authority spoofing trick detected! The real target domain comes after the '@'."
+                    )
+                )
             }
 
             val host = uri.host?.lowercase(Locale.ROOT)?.trimEnd('.')
             if (host.isNullOrBlank()) {
                 score += 50
                 blockedSchemeOrDownload = true
-                flags.add("${prefix}Kein gültiger Hostname erkannt.")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Kein gültiger Hostname erkannt.",
+                        "${prefix}No valid hostname detected."
+                    )
+                )
                 continue
             }
 
@@ -212,19 +261,34 @@ object PhishingLinkAnalyzer {
             // Raw IP address URL
             if (IPV4_HOST_REGEX.matches(host) || host.startsWith("[")) {
                 score += 45
-                flags.add("${prefix}Direkte IP-Adresse ($host) statt regulärer Domain – sehr häufig bei Phishing/C2-Servern.")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Direkte IP-Adresse ($host) statt regulärer Domain – sehr häufig bei Phishing/C2-Servern.",
+                        "${prefix}Direct IP address ($host) instead of a regular domain – very common on phishing/C2 servers."
+                    )
+                )
             }
 
             // Punycode / Homograph spoof (xn-- or non-ASCII characters in hostname)
             if (host.contains("xn--") || host.any { it.code > 127 }) {
                 score += 55
-                flags.add("${prefix}Punycode / Homograph-Verdacht ($host) – Sonderzeichen können bekannte Marken täuschend echt fälschen!")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Punycode / Homograph-Verdacht ($host) – Sonderzeichen können bekannte Marken täuschend echt fälschen!",
+                        "${prefix}Punycode / Homograph suspicion ($host) – special characters can convincingly spoof known brands!"
+                    )
+                )
             }
 
             // Shortener check (warn if it could not be resolved)
             if (isFinal && baseDomain in KNOWN_URL_SHORTENERS && effectiveChain.size == 1) {
                 score += 20
-                flags.add("Kurzlink ($baseDomain) konnte nicht weiter aufgelöst werden – echtes Ziel bleibt verborgen.")
+                flags.add(
+                    trNonCompose(
+                        "Kurzlink ($baseDomain) konnte nicht weiter aufgelöst werden – echtes Ziel bleibt verborgen.",
+                        "Shortlink ($baseDomain) could not be expanded further – real destination remains hidden."
+                    )
+                )
             }
 
             // Brand impersonation check (e.g. "dhl-paket-zoll.xyz" or "paypal.com.verify.top")
@@ -234,7 +298,12 @@ object PhishingLinkAnalyzer {
                     (host.contains(brand) || hostWithoutDots.contains(brand))
                 ) {
                     score += 65
-                    flags.add("${prefix}MARKEN-FÄLSCHUNG VERMUTET: Enthält '$brand', führt aber zur fremden Domain '$baseDomain'!")
+                    flags.add(
+                        trNonCompose(
+                            "${prefix}MARKEN-FÄLSCHUNG VERMUTET: Enthält '$brand', führt aber zur fremden Domain '$baseDomain'!",
+                            "${prefix}SUSPECTED BRAND SPOOFING: Mentions '$brand' but leads to unrelated domain '$baseDomain'!"
+                        )
+                    )
                     break
                 }
             }
@@ -243,14 +312,24 @@ object PhishingLinkAnalyzer {
             val labelCount = host.split('.').size
             if (labelCount >= 5) {
                 score += 20
-                flags.add("${prefix}Ungewöhnlich viele Subdomains ($labelCount Ebenen) – typisch für Phishing-Tarnung.")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Ungewöhnlich viele Subdomains ($labelCount Ebenen) – typisch für Phishing-Tarnung.",
+                        "${prefix}Unusually deep subdomain chain ($labelCount levels) – typical phishing camouflage."
+                    )
+                )
             }
 
             // Suspicious throwaway TLD
             val tld = host.substringAfterLast('.', "")
             if (tld in SUSPICIOUS_TLDS) {
                 score += 25
-                flags.add("${prefix}Häufig für Phishing/Spam genutzte Wegwerf-Domain-Endung (.$tld).")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Häufig für Phishing/Spam genutzte Wegwerf-Domain-Endung (.$tld).",
+                        "${prefix}Throwaway top-level domain (.$tld) frequently abused for phishing/spam."
+                    )
+                )
             }
 
             // Phishing urgency keywords in URL
@@ -259,7 +338,12 @@ object PhishingLinkAnalyzer {
             val matchedKeywords = PHISHING_KEYWORDS.filter { fullLower.contains(it) }
             if (matchedKeywords.isNotEmpty()) {
                 score += (matchedKeywords.size * 15).coerceAtMost(35)
-                flags.add("${prefix}Typische Phishing-Schlüsselwörter erkannt: ${matchedKeywords.take(3).joinToString(", ")}.")
+                flags.add(
+                    trNonCompose(
+                        "${prefix}Typische Phishing-Schlüsselwörter erkannt: ${matchedKeywords.take(3).joinToString(", ")}.",
+                        "${prefix}Typical phishing keywords detected: ${matchedKeywords.take(3).joinToString(", ")}."
+                    )
+                )
             }
         }
 

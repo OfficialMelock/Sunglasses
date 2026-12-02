@@ -7,11 +7,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.officialmelock.sunglasses.browser.BrowserHardeningConfig
 import com.officialmelock.sunglasses.browser.SearchEngine
+import com.officialmelock.sunglasses.i18n.AppI18n
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class SunglassesSettings(
+    val appLanguage: String = AppI18n.PREF_AUTO,
     val quickSwitchPackage: String = PanicSwitchManager.TARGET_AUTO_DECOY,
     val quickSwitchLabel: String = "Automatisch (Rechner / Startbildschirm)",
     val floatingPanicButtonEnabled: Boolean = true,
@@ -42,6 +44,7 @@ class SecurityPreferences(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "sunglasses_security_prefs"
+        private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_SWITCH_PKG = "quick_switch_pkg"
         private const val KEY_SWITCH_LABEL = "quick_switch_label"
         private const val KEY_FLOATING_PANIC = "floating_panic"
@@ -65,11 +68,13 @@ class SecurityPreferences(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val _settings = MutableStateFlow(loadSettings())
+    private val _settings = MutableStateFlow(loadSettings().also { AppI18n.syncPreference(it.appLanguage) })
     val settings: StateFlow<SunglassesSettings> = _settings.asStateFlow()
 
     private fun loadSettings(): SunglassesSettings {
+        val savedLang = prefs.getString(KEY_APP_LANGUAGE, AppI18n.PREF_AUTO) ?: AppI18n.PREF_AUTO
         return SunglassesSettings(
+            appLanguage = savedLang,
             quickSwitchPackage = prefs.getString(KEY_SWITCH_PKG, PanicSwitchManager.TARGET_AUTO_DECOY)
                 ?: PanicSwitchManager.TARGET_AUTO_DECOY,
             quickSwitchLabel = prefs.getString(KEY_SWITCH_LABEL, "Automatisch (Rechner / Startbildschirm)")
@@ -95,8 +100,10 @@ class SecurityPreferences(context: Context) {
 
     fun update(transform: (SunglassesSettings) -> SunglassesSettings) {
         val updated = transform(_settings.value)
+        AppI18n.syncPreference(updated.appLanguage)
         _settings.value = updated
         prefs.edit()
+            .putString(KEY_APP_LANGUAGE, updated.appLanguage)
             .putString(KEY_SWITCH_PKG, updated.quickSwitchPackage)
             .putString(KEY_SWITCH_LABEL, updated.quickSwitchLabel)
             .putBoolean(KEY_FLOATING_PANIC, updated.floatingPanicButtonEnabled)

@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.officialmelock.sunglasses.data.BookmarkRepository
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trFolder
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBorder
 import com.officialmelock.sunglasses.ui.theme.ObsidianCard
@@ -115,7 +117,7 @@ fun BookmarkEditorDialog(
                     value = title,
                     onValueChange = { title = it },
                     singleLine = true,
-                    label = { Text("Titel") },
+                    label = { Text(tr("Titel", "Title")) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -124,7 +126,7 @@ fun BookmarkEditorDialog(
                         value = url,
                         onValueChange = { url = it },
                         singleLine = true,
-                        label = { Text("HTTPS-Adresse (z. B. example.com)") },
+                        label = { Text(tr("HTTPS-Adresse (z. B. example.com)", "HTTPS URL (e.g. example.com)")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
@@ -144,7 +146,7 @@ fun BookmarkEditorDialog(
                 }
 
                 Text(
-                    text = "Kategorie wählen:",
+                    text = tr("Kategorie wählen:", "Select category:"),
                     style = MaterialTheme.typography.labelLarge,
                     color = TextPrimary,
                     fontWeight = FontWeight.SemiBold
@@ -170,7 +172,7 @@ fun BookmarkEditorDialog(
                                     modifier = Modifier.size(15.dp)
                                 )
                             },
-                            label = { Text(cat) },
+                            label = { Text(trFolder(cat)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = CyberCyan.copy(alpha = 0.22f),
                                 selectedLabelColor = CyberCyan,
@@ -195,7 +197,7 @@ fun BookmarkEditorDialog(
                             modifier = Modifier.size(18.dp)
                         )
                     },
-                    label = { Text("Oder neue Kategorie erstellen...") },
+                    label = { Text(tr("Oder neue Kategorie erstellen...", "Or create new category...")) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -208,7 +210,7 @@ fun BookmarkEditorDialog(
                     ) {
                         Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Aus gespeicherten Links entfernen", fontWeight = FontWeight.SemiBold)
+                        Text(tr("Aus gespeicherten Links entfernen", "Remove from Saved Links"), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -227,12 +229,12 @@ fun BookmarkEditorDialog(
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Speichern", "Save"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = TextSecondary)
+                Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
             }
         }
     )

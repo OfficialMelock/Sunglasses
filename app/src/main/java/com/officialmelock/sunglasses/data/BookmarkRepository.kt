@@ -127,7 +127,7 @@ class BookmarkRepository(context: Context) {
 
     fun createCategory(name: String): String? {
         val clean = name.trim().take(32)
-        if (clean.isEmpty() || clean.equals("Alle", ignoreCase = true)) return null
+        if (clean.isEmpty() || clean.equals("Alle", ignoreCase = true) || clean.equals("All", ignoreCase = true)) return null
         synchronized(lock) {
             if (clean !in DEFAULT_FOLDERS && clean !in customCategories) {
                 customCategories.add(clean)

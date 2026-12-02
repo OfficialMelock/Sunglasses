@@ -32,6 +32,7 @@ import androidx.webkit.ScriptHandler
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.vault.DetectedWebVideo
 import com.officialmelock.sunglasses.vault.VaultVideoDetector
 import org.json.JSONObject
@@ -137,7 +138,12 @@ object HardenedWebViewFactory {
         // Always block automatic/unsolicited downloads — verified videos go explicitly via Vault button
         webView.setDownloadListener { _, _, _, _, _ ->
             mainHandler.post {
-                callbacks.onSecurityAlert("Download blockiert – Videos kannst du unten über den Vault-Button verschlüsselt speichern.")
+                callbacks.onSecurityAlert(
+                    trNonCompose(
+                        "Download blockiert – Videos kannst du unten über den Vault-Button verschlüsselt speichern.",
+                        "Download blocked – use the Vault button below to save videos encrypted."
+                    )
+                )
             }
         }
 
@@ -384,7 +390,12 @@ object HardenedWebViewFactory {
                 error: SslError?
             ) {
                 handler?.cancel()
-                callbacks.onSecurityAlert("Unsicheres SSL-Zertifikat erkannt – Verbindung zum Schutz abgebrochen.")
+                callbacks.onSecurityAlert(
+                    trNonCompose(
+                        "Unsicheres SSL-Zertifikat erkannt – Verbindung zum Schutz abgebrochen.",
+                        "Insecure SSL certificate detected – connection aborted for your protection."
+                    )
+                )
             }
 
             override fun onSafeBrowsingHit(
@@ -396,7 +407,12 @@ object HardenedWebViewFactory {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     callback?.backToSafety(false)
                 }
-                callbacks.onSecurityAlert("Safe Browsing: Gefährliche/Malware-Website blockiert!")
+                callbacks.onSecurityAlert(
+                    trNonCompose(
+                        "Safe Browsing: Gefährliche/Malware-Website blockiert!",
+                        "Safe Browsing: Dangerous or malware website blocked!"
+                    )
+                )
             }
         }
 
@@ -469,7 +485,12 @@ object HardenedWebViewFactory {
 
             override fun onPermissionRequest(request: PermissionRequest?) {
                 request?.deny()
-                callbacks.onSecurityAlert("Zugriff auf Kamera/Mikrofon durch Website blockiert.")
+                callbacks.onSecurityAlert(
+                    trNonCompose(
+                        "Zugriff auf Kamera/Mikrofon durch Website blockiert.",
+                        "Website access to camera/microphone blocked."
+                    )
+                )
             }
 
             override fun onGeolocationPermissionsShowPrompt(
@@ -485,7 +506,12 @@ object HardenedWebViewFactory {
                 fileChooserParams: FileChooserParams?
             ): Boolean {
                 filePathCallback?.onReceiveValue(null)
-                callbacks.onSecurityAlert("Dateizugriff für Websites ist aus Sicherheitsgründen deaktiviert.")
+                callbacks.onSecurityAlert(
+                    trNonCompose(
+                        "Dateizugriff für Websites ist aus Sicherheitsgründen deaktiviert.",
+                        "Website file access is disabled for security reasons."
+                    )
+                )
                 return true
             }
 

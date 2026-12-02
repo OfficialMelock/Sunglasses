@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.officialmelock.sunglasses.health.ApkSignatureReport
 import com.officialmelock.sunglasses.health.SignatureTrustLevel
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.ui.theme.AmberWarning
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ElectricBlue
@@ -65,11 +67,19 @@ import com.officialmelock.sunglasses.ui.theme.TextMuted
 import com.officialmelock.sunglasses.ui.theme.TextPrimary
 import com.officialmelock.sunglasses.ui.theme.TextSecondary
 
-private enum class SignatureFilter(val label: String) {
-    ALL("Alle"),
-    RISKY("Sideload / Debug"),
-    META_BLOAT("Meta / Partner"),
-    VERIFIED_OEM("OEM / System")
+private enum class SignatureFilter {
+    ALL,
+    RISKY,
+    META_BLOAT,
+    VERIFIED_OEM;
+
+    @Composable
+    fun localizedLabel(): String = when (this) {
+        ALL -> tr("Alle", "All")
+        RISKY -> "Sideload / Debug"
+        META_BLOAT -> "Meta / Partner"
+        VERIFIED_OEM -> "OEM / System"
+    }
 }
 
 @Composable
@@ -104,13 +114,19 @@ fun SignatureInspectorSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Kryptografischer Signatur-Prüfer (checkSignatures + X.509)",
+            text = tr(
+                "Kryptografischer Signatur-Prüfer (checkSignatures + X.509)",
+                "Cryptographic Signature Inspector (checkSignatures + X.509)"
+            ),
             style = MaterialTheme.typography.titleMedium,
             color = TextPrimary,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Prüfe für jede installierte App den echten checkSignatures-Abgleich, das X.509-Zertifikat und den SHA-256-Fingerabdruck (z. B. nach 'Meta' oder 'Samsung' suchen).",
+            text = tr(
+                "Prüfe für jede installierte App den echten checkSignatures-Abgleich, das X.509-Zertifikat und den SHA-256-Fingerabdruck (z. B. nach 'Meta' oder 'Samsung' suchen).",
+                "Inspect each installed app's live checkSignatures result, X.509 certificate subject, and SHA-256 fingerprint (e.g. search for 'Meta' or 'Samsung')."
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = TextSecondary
         )
@@ -119,7 +135,15 @@ fun SignatureInspectorSection(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             singleLine = true,
-            placeholder = { Text("App, Paketname oder Hersteller suchen (z. B. Meta)...", color = TextMuted) },
+            placeholder = {
+                Text(
+                    tr(
+                        "App, Paketname oder Hersteller suchen (z. B. Meta)...",
+                        "Search app, package name, or vendor (e.g. Meta)..."
+                    ),
+                    color = TextMuted
+                )
+            },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -143,7 +167,7 @@ fun SignatureInspectorSection(
                 FilterChip(
                     selected = filter == candidate,
                     onClick = { filter = candidate },
-                    label = { Text(candidate.label) },
+                    label = { Text(candidate.localizedLabel()) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
                         selectedLabelColor = CyberCyan,
@@ -155,7 +179,10 @@ fun SignatureInspectorSection(
         }
 
         Text(
-            text = "${filtered.size} von ${reports.size} Paketen angezeigt (max. 40 gleichzeitig gerendert – nutze die Suche zum Filtern)",
+            text = tr(
+                "${filtered.size} von ${reports.size} Paketen angezeigt (max. 40 gleichzeitig gerendert – nutze die Suche zum Filtern)",
+                "Showing ${filtered.size} of ${reports.size} packages (max 40 rendered at once — use search to filter)"
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = TextMuted
         )
@@ -166,7 +193,7 @@ fun SignatureInspectorSection(
                 onCopyFingerprint = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cm?.setPrimaryClip(ClipData.newPlainText("SHA-256", report.sha256Fingerprint))
-                    onShowMessage("SHA-256 Fingerabdruck kopiert.")
+                    onShowMessage(trNonCompose("SHA-256 Fingerabdruck kopiert.", "SHA-256 fingerprint copied."))
                 },
                 onOpenAppDetails = { onOpenAppDetails(report.packageName) }
             )
@@ -242,16 +269,22 @@ private fun SignatureReportCard(
 
         Text(
             text = if (report.matchedAnchor != null) {
-                "checkSignatures: ✓ Signatur stimmt überein mit '${report.matchedAnchor}'"
+                tr(
+                    "checkSignatures: ✓ Signatur stimmt überein mit '${report.matchedAnchor}'",
+                    "checkSignatures: ✓ Signature matches '${report.matchedAnchor}'"
+                )
             } else {
-                "checkSignatures: Eigenes Zertifikat (kein System-/OEM-Schlüssel)"
+                tr(
+                    "checkSignatures: Eigenes Zertifikat (kein System-/OEM-Schlüssel)",
+                    "checkSignatures: Independent certificate (non-system / non-OEM key)"
+                )
             },
             style = MaterialTheme.typography.labelMedium,
             color = TextPrimary
         )
 
         Text(
-            text = "X.509 Inhaber: ${report.signerSubject}",
+            text = tr("X.509 Inhaber: ${report.signerSubject}", "X.509 Subject: ${report.signerSubject}"),
             style = MaterialTheme.typography.labelMedium,
             color = TextSecondary
         )
@@ -278,7 +311,7 @@ private fun SignatureReportCard(
             Spacer(modifier = Modifier.size(6.dp))
             Icon(
                 imageVector = Icons.Default.ContentCopy,
-                contentDescription = "SHA-256 kopieren",
+                contentDescription = tr("SHA-256 kopieren", "Copy SHA-256"),
                 tint = CyberCyan,
                 modifier = Modifier.size(16.dp)
             )
@@ -302,9 +335,9 @@ private fun SignatureReportCard(
             Spacer(modifier = Modifier.size(6.dp))
             Text(
                 if (report.isSystemApp) {
-                    "App-Info öffnen (Deaktivieren / Prüfen)"
+                    tr("App-Info öffnen (Deaktivieren / Prüfen)", "Open App Info (Disable / Inspect)")
                 } else {
-                    "App-Info öffnen (Prüfen / Deinstallieren)"
+                    tr("App-Info öffnen (Prüfen / Deinstallieren)", "Open App Info (Inspect / Uninstall)")
                 }
             )
         }

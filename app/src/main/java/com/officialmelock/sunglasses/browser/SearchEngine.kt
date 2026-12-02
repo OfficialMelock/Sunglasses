@@ -3,33 +3,41 @@
 
 package com.officialmelock.sunglasses.browser
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 enum class SearchEngine(
     val id: String,
-    val displayName: String,
+    private val displayNameDe: String,
+    private val displayNameEn: String,
     val homeUrl: String,
     private val queryTemplate: String
 ) {
     DUCKDUCKGO(
         id = "duckduckgo",
-        displayName = "DuckDuckGo (Anonym)",
+        displayNameDe = "DuckDuckGo (Anonym)",
+        displayNameEn = "DuckDuckGo (Anonymous)",
         homeUrl = "https://duckduckgo.com/",
         queryTemplate = "https://duckduckgo.com/?q=%s"
     ),
     STARTPAGE(
         id = "startpage",
-        displayName = "Startpage (Privat)",
+        displayNameDe = "Startpage (Privat)",
+        displayNameEn = "Startpage (Private)",
         homeUrl = "https://www.startpage.com/",
         queryTemplate = "https://www.startpage.com/sp/search?query=%s"
     ),
     QWANT(
         id = "qwant",
-        displayName = "Qwant (EU-Datenschutz)",
+        displayNameDe = "Qwant (EU-Datenschutz)",
+        displayNameEn = "Qwant (EU Privacy)",
         homeUrl = "https://www.qwant.com/",
         queryTemplate = "https://www.qwant.com/?q=%s"
     );
+
+    val displayName: String
+        get() = trNonCompose(displayNameDe, displayNameEn)
 
     fun buildSearchUrl(query: String): String {
         val encoded = URLEncoder.encode(query.trim(), StandardCharsets.UTF_8.name())

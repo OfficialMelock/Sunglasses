@@ -81,6 +81,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.network.InstalledTunnelStatus
 import com.officialmelock.sunglasses.network.NetworkAnonymityInspector
 import com.officialmelock.sunglasses.network.OrbotProxyEndpoint
@@ -115,6 +118,7 @@ fun NetworkAnonymityScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val lang = LocalAppLang.current
     val inspector = remember(context) { NetworkAnonymityInspector(context) }
     val settings by securityPreferences.settings.collectAsState()
     val vpnState by VpnShieldController.state.collectAsState()
@@ -160,7 +164,7 @@ fun NetworkAnonymityScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(vpnState.isRunning) {
+    LaunchedEffect(vpnState.isRunning, lang) {
         refreshAll()
         delay(450L)
         refreshAll()
@@ -179,14 +183,24 @@ fun NetworkAnonymityScreen(
         if (result.resultCode == Activity.RESULT_OK || VpnService.prepare(context) == null) {
             vpnBlockedByAlwaysOnHint = false
             SunglassesAdBlockVpnService.startService(context)
-            onShowMessage("SUPER-SCHUTZ aktiviert: Werbung & Spam-Weiterleitungen werden jetzt systemweit blockiert!")
+            onShowMessage(
+                trNonCompose(
+                    "SUPER-SCHUTZ aktiviert: Werbung & Spam-Weiterleitungen werden jetzt systemweit blockiert!",
+                    "SUPER-SHIELD active: Ads & spam redirects are now blocked system-wide!"
+                )
+            )
         } else if (elapsedMs < 900L) {
             // Android silently auto-canceled the consent dialog -> another app has "Always-On VPN" enabled!
             vpnBlockedByAlwaysOnHint = true
-            onShowMessage("Android blockiert den VPN-Wechsel – bitte 'Immer aktives VPN' bei der anderen VPN-App (z. B. Orbot) deaktivieren.")
+            onShowMessage(
+                trNonCompose(
+                    "Android blockiert den VPN-Wechsel – bitte 'Immer aktives VPN' bei der anderen VPN-App (z. B. Orbot) deaktivieren.",
+                    "Android blocked the VPN switch — please disable 'Always-on VPN' in the other VPN app (e.g. Orbot)."
+                )
+            )
         } else {
             vpnBlockedByAlwaysOnHint = false
-            onShowMessage("VPN-Berechtigung wurde abgelehnt.")
+            onShowMessage(trNonCompose("VPN-Berechtigung wurde abgelehnt.", "VPN permission was declined."))
         }
     }
 
@@ -222,7 +236,12 @@ fun NetworkAnonymityScreen(
             VpnService.prepare(context)
         } catch (_: Exception) {
             vpnBlockedByAlwaysOnHint = true
-            onShowMessage("VPN-Anfrage von Android blockiert – prüfe die Android-VPN-Einstellungen.")
+            onShowMessage(
+                trNonCompose(
+                    "VPN-Anfrage von Android blockiert – prüfe die Android-VPN-Einstellungen.",
+                    "VPN request blocked by Android — check Android VPN settings."
+                )
+            )
             return
         }
         if (prepareIntent != null) {
@@ -233,12 +252,26 @@ fun NetworkAnonymityScreen(
             } catch (_: Exception) {
                 SystemDialogGuard.clear()
                 vpnBlockedByAlwaysOnHint = true
-                onShowMessage("VPN-Dialog konnte nicht geöffnet werden – prüfe Android-VPN-Einstellungen.")
+                onShowMessage(
+                    trNonCompose(
+                        "VPN-Dialog konnte nicht geöffnet werden – prüfe Android-VPN-Einstellungen.",
+                        "Could not open VPN consent dialog — check Android VPN settings."
+                    )
+                )
             }
         } else {
             SunglassesAdBlockVpnService.startService(context)
-            val torSuffix = if (orbotEndpoint != null) " + Tor-Browser-Proxy aktiv!" else "!"
-            onShowMessage("SUPER-SCHUTZ aktiviert: Systemweiter Werbe- & Spam-Blocker läuft$torSuffix")
+            val torSuffix = if (orbotEndpoint != null) {
+                trNonCompose(" + Tor-Browser-Proxy aktiv!", " + Tor browser proxy active!")
+            } else {
+                "!"
+            }
+            onShowMessage(
+                trNonCompose(
+                    "SUPER-SCHUTZ aktiviert: Systemweiter Werbe- & Spam-Blocker läuft$torSuffix",
+                    "SUPER-SHIELD active: System-wide ad & spam blocker running$torSuffix"
+                )
+            )
         }
     }
 
@@ -249,7 +282,12 @@ fun NetworkAnonymityScreen(
             TorVpnAssistant.applyBrowserTorProxy(false)
             securityPreferences.update { it.copy(browserTorProxyEnabled = false) }
             vpnBlockedByAlwaysOnHint = false
-            onShowMessage("Sunglasses SUPER-SCHUTZ wurde ausgeschaltet.")
+            onShowMessage(
+                trNonCompose(
+                    "Sunglasses SUPER-SCHUTZ wurde ausgeschaltet.",
+                    "Sunglasses SUPER-SHIELD turned off."
+                )
+            )
             return
         }
 
@@ -285,19 +323,22 @@ fun NetworkAnonymityScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück zu Modulen",
+                            contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                             tint = TextPrimary
                         )
                     }
                     Column {
                         Text(
-                            text = "Netzwerk & Anonymität",
+                            text = tr("Netzwerk & Anonymität", "Network & Anonymity"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "1-Klick Super-Schutz · Werbung, Spam & Tor",
+                            text = tr(
+                                "1-Klick Super-Schutz · Werbung, Spam & Tor",
+                                "1-Click Super-Shield · Ads, Spam & Tor"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan
                         )
@@ -311,7 +352,7 @@ fun NetworkAnonymityScreen(
                     IconButton(onClick = { refreshAll() }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Status aktualisieren",
+                            contentDescription = tr("Status aktualisieren", "Refresh status"),
                             tint = CyberCyan
                         )
                     }
@@ -325,7 +366,7 @@ fun NetworkAnonymityScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.FlashOn,
-                            contentDescription = "Sofort-Wechsel",
+                            contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -374,7 +415,7 @@ fun NetworkAnonymityScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.PowerSettingsNew,
-                        contentDescription = "Super-Schutz ein-/ausschalten",
+                        contentDescription = tr("Super-Schutz ein-/ausschalten", "Toggle Super-Shield"),
                         tint = masterAccent,
                         modifier = Modifier.size(48.dp)
                     )
@@ -382,11 +423,11 @@ fun NetworkAnonymityScreen(
 
                 Text(
                     text = if (vpnState.isRunning) {
-                        "SUPER-SCHUTZ AKTIV"
+                        tr("SUPER-SCHUTZ AKTIV", "SUPER-SHIELD ACTIVE")
                     } else if (status.isExternalVpnActive && status.isPrivateDnsActive) {
-                        "VOLL-ANONYM AKTIV (VPN + DNS)"
+                        tr("VOLL-ANONYM AKTIV (VPN + DNS)", "FULL ANONYMITY ACTIVE (VPN + DNS)")
                     } else {
-                        "SUPER-SCHUTZ AKTIVIEREN"
+                        tr("SUPER-SCHUTZ AKTIVIEREN", "ENABLE SUPER-SHIELD")
                     },
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
@@ -396,11 +437,20 @@ fun NetworkAnonymityScreen(
 
                 Text(
                     text = if (vpnState.isRunning) {
-                        "Blockiert Werbung, Tracker & Spam-Weiterleitungen systemweit in allen Apps (${vpnState.blockedQueries} Anfragen blockiert)."
+                        tr(
+                            "Blockiert Werbung, Tracker & Spam-Weiterleitungen systemweit in allen Apps (${vpnState.blockedQueries} Anfragen blockiert).",
+                            "Blocking ads, trackers & spam redirects system-wide across all apps (${vpnState.blockedQueries} requests blocked)."
+                        )
                     } else if (status.isExternalVpnActive) {
-                        "Ein externes VPN (z. B. Orbot) läuft aktiv. Tippe oben, um es über Android-VPN-Einstellungen zu verwalten oder auf das Sunglasses DNS-Schild umzuschalten."
+                        tr(
+                            "Ein externes VPN (z. B. Orbot) läuft aktiv. Tippe oben, um es über Android-VPN-Einstellungen zu verwalten oder auf das Sunglasses DNS-Schild umzuschalten.",
+                            "An external VPN (e.g. Orbot) is active. Tap above to manage it in Android VPN settings or switch to the Sunglasses DNS Shield."
+                        )
                     } else {
-                        "1 Tipp startet den App-übergreifenden Werbe- & Spam-Redirect-Blocker (IPv4+IPv6), härtet den Browser und koppelt automatisch Tor (falls Orbot läuft)."
+                        tr(
+                            "1 Tipp startet den App-übergreifenden Werbe- & Spam-Redirect-Blocker (IPv4+IPv6), härtet den Browser und koppelt automatisch Tor (falls Orbot läuft).",
+                            "One tap launches the system-wide ad & spam-redirect blocker (IPv4+IPv6), hardens the browser, and links Tor automatically (if Orbot is running)."
+                        )
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
@@ -419,13 +469,19 @@ fun NetworkAnonymityScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Achtung: 'Verbindungen ohne VPN blockieren' ist an!",
+                            text = tr(
+                                "Achtung: 'Verbindungen ohne VPN blockieren' ist an!",
+                                "Warning: 'Block connections without VPN' is enabled!"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = PanicCrimson,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Schalte in Android-VPN-Einstellungen 'Verbindungen ohne VPN blockieren' AUS, damit Chrome & andere Apps Internet haben!",
+                            text = tr(
+                                "Schalte in Android-VPN-Einstellungen 'Verbindungen ohne VPN blockieren' AUS, damit Chrome & andere Apps Internet haben!",
+                                "Turn OFF 'Block connections without VPN' in Android VPN settings so Chrome & other apps regain internet access!"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = TextPrimary
                         )
@@ -434,7 +490,7 @@ fun NetworkAnonymityScreen(
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = PanicCrimson)
                         ) {
-                            Text("Android-VPN-Einstellungen öffnen", fontWeight = FontWeight.Bold)
+                            Text(tr("Android-VPN-Einstellungen öffnen", "Open Android VPN Settings"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -451,13 +507,19 @@ fun NetworkAnonymityScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Android hat die VPN-Anfrage automatisch blockiert",
+                            text = tr(
+                                "Android hat die VPN-Anfrage automatisch blockiert",
+                                "Android automatically blocked the VPN request"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = AmberWarning,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Wenn bei einer anderen App (z. B. Orbot / Proton VPN) in Android 'Immer aktives VPN' eingeschaltet ist, sperrt Android den Wechsel automatisch. Deaktiviere dort 'Immer aktives VPN' und tippe danach erneut.",
+                            text = tr(
+                                "Wenn bei einer anderen App (z. B. Orbot / Proton VPN) in Android 'Immer aktives VPN' eingeschaltet ist, sperrt Android den Wechsel automatisch. Deaktiviere dort 'Immer aktives VPN' und tippe danach erneut.",
+                                "When another app (e.g. Orbot / Proton VPN) has 'Always-on VPN' enabled in Android, Android blocks switching automatically. Disable 'Always-on VPN' there and tap again."
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = TextPrimary
                         )
@@ -466,7 +528,7 @@ fun NetworkAnonymityScreen(
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = AmberWarning)
                         ) {
-                            Text("Android-VPN-Einstellungen öffnen", fontWeight = FontWeight.Bold)
+                            Text(tr("Android-VPN-Einstellungen öffnen", "Open Android VPN Settings"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -482,34 +544,59 @@ fun NetworkAnonymityScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PillarStatusRow(
-                        label = "Werbung & Spam-Domains (Alle Apps + Chrome)",
+                        label = tr(
+                            "Werbung & Spam-Domains (Alle Apps + Chrome)",
+                            "Ads & Spam Domains (All Apps + Chrome)"
+                        ),
                         value = when {
-                            vpnState.isRunning -> "AKTIV · Sunglasses DNS-Schild (${vpnState.blockedQueries} blockiert)"
-                            status.isPrivateDnsActive -> "AKTIV · Privates DNS (${status.privateDnsServerName ?: "Auto"})"
-                            else -> "AUS · Oben auf Power-Button tippen oder Privates DNS setzen"
+                            vpnState.isRunning -> tr(
+                                "AKTIV · Sunglasses DNS-Schild (${vpnState.blockedQueries} blockiert)",
+                                "ACTIVE · Sunglasses DNS Shield (${vpnState.blockedQueries} blocked)"
+                            )
+                            status.isPrivateDnsActive -> tr(
+                                "AKTIV · Privates DNS (${status.privateDnsServerName ?: "Auto"})",
+                                "ACTIVE · Private DNS (${status.privateDnsServerName ?: "Auto"})"
+                            )
+                            else -> tr(
+                                "AUS · Oben auf Power-Button tippen oder Privates DNS setzen",
+                                "OFF · Tap Power button above or configure Private DNS"
+                            )
                         },
                         isGood = vpnState.isRunning || status.isPrivateDnsActive
                     )
 
                     PillarStatusRow(
-                        label = "Browser-Anti-Redirect & Werbeblocker",
+                        label = tr("Browser-Anti-Redirect & Werbeblocker", "Browser Anti-Redirect & Ad Blocker"),
                         value = if (settings.adBlockEnabled) {
-                            "AKTIV · Blockiert Werbung & automatische Spam-Weiterleitungen"
+                            tr(
+                                "AKTIV · Blockiert Werbung & automatische Spam-Weiterleitungen",
+                                "ACTIVE · Blocking ads & automatic spam redirects"
+                            )
                         } else {
-                            "AUS"
+                            tr("AUS", "OFF")
                         },
                         isGood = settings.adBlockEnabled
                     )
 
                     PillarStatusRow(
-                        label = "IP-Anonymität (Tor / Externes VPN)",
+                        label = tr("IP-Anonymität (Tor / Externes VPN)", "IP Anonymity (Tor / External VPN)"),
                         value = when {
-                            status.isExternalVpnActive -> "AKTIV · Externer VPN-/Tor-Tunnel für alle Apps"
-                            isBrowserTorActive && orbotEndpoint != null ->
-                                "AKTIV · Tor-Proxy im Sunglasses Browser (${orbotEndpoint!!.displayLabel})"
-                            orbotEndpoint != null ->
-                                "Orbot bereit (${orbotEndpoint!!.displayLabel}) · Tippe oben auf SUPER-SCHUTZ"
-                            else -> "Lokal · Für fremde IP siehe Setup unten"
+                            status.isExternalVpnActive -> tr(
+                                "AKTIV · Externer VPN-/Tor-Tunnel für alle Apps",
+                                "ACTIVE · External VPN / Tor tunnel for all apps"
+                            )
+                            isBrowserTorActive && orbotEndpoint != null -> tr(
+                                "AKTIV · Tor-Proxy im Sunglasses Browser (${orbotEndpoint!!.displayLabel})",
+                                "ACTIVE · Tor proxy in Sunglasses Browser (${orbotEndpoint!!.displayLabel})"
+                            )
+                            orbotEndpoint != null -> tr(
+                                "Orbot bereit (${orbotEndpoint!!.displayLabel}) · Tippe oben auf SUPER-SCHUTZ",
+                                "Orbot ready (${orbotEndpoint!!.displayLabel}) · Tap SUPER-SHIELD above"
+                            )
+                            else -> tr(
+                                "Lokal · Für fremde IP siehe Setup unten",
+                                "Local · See setup below to mask public IP"
+                            )
                         },
                         isGood = status.isExternalVpnActive || isBrowserTorActive
                     )
@@ -534,7 +621,10 @@ fun NetworkAnonymityScreen(
                 ) {
                     Icon(Icons.Default.Dns, contentDescription = null, tint = CyberCyan)
                     Text(
-                        text = "Pro-Setup: Alle Apps + Chrome werbefrei UND Tor/VPN-IP",
+                        text = tr(
+                            "Pro-Setup: Alle Apps + Chrome werbefrei UND Tor/VPN-IP",
+                            "Pro Setup: All Apps + Chrome Ad-Free AND Tor/VPN IP"
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -542,14 +632,20 @@ fun NetworkAnonymityScreen(
                 }
 
                 Text(
-                    text = "Android erlaubt immer nur 1 VPN gleichzeitig (startest du Orbot-VPN, stoppt Android das Sunglasses-VPN – und umgekehrt). Für BEIDES gleichzeitig in ALLEN Apps (auch Chrome) genügt diese einmalige 2-Schritte-Kombi:",
+                    text = tr(
+                        "Android erlaubt immer nur 1 VPN gleichzeitig (startest du Orbot-VPN, stoppt Android das Sunglasses-VPN – und umgekehrt). Für BEIDES gleichzeitig in ALLEN Apps (auch Chrome) genügt diese einmalige 2-Schritte-Kombi:",
+                        "Android allows only 1 active VPN at a time (starting Orbot VPN stops Sunglasses VPN — and vice versa). To get BOTH simultaneously across ALL apps (including Chrome), use this one-time 2-step combo:"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )
 
                 // Step 1: Private DNS (works in Chrome & ALL apps without taking the VPN slot!)
                 Text(
-                    text = "1. Einmalig Android 'Privates DNS' setzen (blockiert Werbung & Spam-Weiterleitungen in Chrome & allen Apps – ohne VPN-Slot!):",
+                    text = tr(
+                        "1. Einmalig Android 'Privates DNS' setzen (blockiert Werbung & Spam-Weiterleitungen in Chrome & allen Apps – ohne VPN-Slot!):",
+                        "1. Set Android 'Private DNS' once (blocks ads & spam redirects in Chrome & all apps — without using the VPN slot!):"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.SemiBold
@@ -563,7 +659,9 @@ fun NetworkAnonymityScreen(
                         .border(1.dp, ObsidianBorder, RoundedCornerShape(10.dp))
                         .clickable {
                             copyToClipboard(context, "dns.adguard-dns.com")
-                            onShowMessage("'dns.adguard-dns.com' kopiert!")
+                            onShowMessage(
+                                trNonCompose("'dns.adguard-dns.com' kopiert!", "Copied 'dns.adguard-dns.com'!")
+                            )
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -578,10 +676,10 @@ fun NetworkAnonymityScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("Kopieren", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                        Text(tr("Kopieren", "Copy"), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Kopieren",
+                            contentDescription = tr("Kopieren", "Copy"),
                             tint = CyberCyan,
                             modifier = Modifier.size(16.dp)
                         )
@@ -595,18 +693,24 @@ fun NetworkAnonymityScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text("Android Privates-DNS-Menü öffnen")
+                    Text(tr("Android Privates-DNS-Menü öffnen", "Open Android Private DNS Settings"))
                 }
 
                 Text(
-                    text = "2. Danach Orbot (Tor) oder Proton VPN starten → deine IP ist in ALLEN Apps anonym UND Werbung/Spam bleiben überall blockiert!",
+                    text = tr(
+                        "2. Danach Orbot (Tor) oder Proton VPN starten → deine IP ist in ALLEN Apps anonym UND Werbung/Spam bleiben überall blockiert!",
+                        "2. Then start Orbot (Tor) or Proton VPN → your IP stays anonymous across ALL apps while ads & spam remain blocked everywhere!"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = ShieldEmerald,
                     fontWeight = FontWeight.Medium
                 )
 
                 Text(
-                    text = "Speed-Tipp (z. B. WhatsApp-Downloads): Tor/Orbot leitet Daten über 3 verschlüsselte Server und ist deshalb langsamer. Tippe in Orbot auf 'Apps für Tor auswählen' und wähle nur Sunglasses/Browser aus – dann laden WhatsApp & andere Apps wieder mit voller Geschwindigkeit!",
+                    text = tr(
+                        "Speed-Tipp (z. B. WhatsApp-Downloads): Tor/Orbot leitet Daten über 3 verschlüsselte Server und ist deshalb langsamer. Tippe in Orbot auf 'Apps für Tor auswählen' und wähle nur Sunglasses/Browser aus – dann laden WhatsApp & andere Apps wieder mit voller Geschwindigkeit!",
+                        "Speed Tip (e.g. WhatsApp downloads): Tor/Orbot routes traffic through 3 encrypted relays, which reduces speed. In Orbot, tap 'Choose Apps' and select only Sunglasses/browsers so WhatsApp & other apps stay at full speed!"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = AmberWarning
                 )
@@ -619,7 +723,12 @@ fun NetworkAnonymityScreen(
                         onAction = {
                             val ok = TorVpnAssistant.launchOrInstall(context, entry)
                             if (!ok) {
-                                onShowMessage("Konnte App oder Store nicht öffnen.")
+                                onShowMessage(
+                                    trNonCompose(
+                                        "Konnte App oder Store nicht öffnen.",
+                                        "Could not open app or store."
+                                    )
+                                )
                             }
                         }
                     )
@@ -651,7 +760,7 @@ fun NetworkAnonymityScreen(
                     ) {
                         Icon(Icons.Default.Public, contentDescription = null, tint = CyberCyan)
                         Text(
-                            text = "IP-Prüfung & Netzwerk-Details",
+                            text = tr("IP-Prüfung & Netzwerk-Details", "IP Check & Network Details"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
@@ -668,7 +777,10 @@ fun NetworkAnonymityScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (publicIp != null) {
                             Text(
-                                text = "Aktuell sichtbare IP-Adresse: $publicIp",
+                                text = tr(
+                                    "Aktuell sichtbare IP-Adresse: $publicIp",
+                                    "Currently visible public IP: $publicIp"
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (status.isExternalVpnActive) ShieldEmerald else AmberWarning,
                                 fontWeight = FontWeight.Bold
@@ -710,28 +822,38 @@ fun NetworkAnonymityScreen(
                                 Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(18.dp))
                             }
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text("Meine sichtbare IP prüfen", fontWeight = FontWeight.Bold)
+                            Text(tr("Meine sichtbare IP prüfen", "Check My Public IP"), fontWeight = FontWeight.Bold)
                         }
 
                         PillarStatusRow(
-                            label = "Verbindung & Proxy-Check",
-                            value = "${status.transportLabel} · Proxy: ${status.httpProxyConfigured ?: "Keiner (Sauber)"}",
+                            label = tr("Verbindung & Proxy-Check", "Connection & Proxy Check"),
+                            value = tr(
+                                "${status.transportLabel} · Proxy: ${status.httpProxyConfigured ?: "Keiner (Sauber)"}",
+                                "${status.transportLabel} · Proxy: ${status.httpProxyConfigured ?: "None (Clean)"}"
+                            ),
                             isGood = status.httpProxyConfigured == null
                         )
                         PillarStatusRow(
-                            label = "Lokale IPv4 / DNS",
+                            label = tr("Lokale IPv4 / DNS", "Local IPv4 / DNS"),
                             value = "${status.localIpv4 ?: "–"} · DNS: ${status.activeDnsServers.take(2).joinToString().ifBlank { "–" }}",
                             isGood = true
                         )
                         PillarStatusRow(
-                            label = "WLAN-MAC-Randomisierung",
-                            value = if (status.macRandomizationSupported) "Systemseitig unterstützt" else "Älteres Android",
+                            label = tr("WLAN-MAC-Randomisierung", "Wi-Fi MAC Randomization"),
+                            value = if (status.macRandomizationSupported) {
+                                tr("Systemseitig unterstützt", "Supported by OS")
+                            } else {
+                                tr("Älteres Android", "Legacy Android")
+                            },
                             isGood = status.macRandomizationSupported
                         )
 
                         if (vpnState.recentBlockedDomains.isNotEmpty()) {
                             Text(
-                                text = "Zuletzt blockierte Werbe-/Spam-Domains:",
+                                text = tr(
+                                    "Zuletzt blockierte Werbe-/Spam-Domains:",
+                                    "Recently blocked ad / spam domains:"
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TextSecondary,
                                 fontWeight = FontWeight.SemiBold
@@ -765,7 +887,7 @@ fun NetworkAnonymityScreen(
                             ) {
                                 Icon(Icons.Default.Wifi, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.size(4.dp))
-                                Text("WLAN / MAC")
+                                Text(tr("WLAN / MAC", "Wi-Fi / MAC"))
                             }
                         }
                     }
@@ -782,7 +904,7 @@ fun NetworkAnonymityScreen(
             containerColor = ObsidianSurface,
             title = {
                 Text(
-                    text = "Externes VPN (z. B. Orbot) aktiv",
+                    text = tr("Externes VPN (z. B. Orbot) aktiv", "External VPN (e.g. Orbot) Active"),
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
@@ -790,12 +912,18 @@ fun NetworkAnonymityScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Android erlaubt Sunglasses aus Sicherheitsgründen nicht, das VPN einer anderen App (z. B. Orbot oder Proton VPN) direkt auszuschalten.",
+                        text = tr(
+                            "Android erlaubt Sunglasses aus Sicherheitsgründen nicht, das VPN einer anderen App (z. B. Orbot oder Proton VPN) direkt auszuschalten.",
+                            "For security reasons, Android does not allow Sunglasses to directly disconnect another app's VPN (e.g. Orbot or Proton VPN)."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
                     Text(
-                        text = "Du kannst das externe VPN über die Android-VPN-Einstellungen trennen (und dort ggf. 'Immer aktives VPN' ausschalten) oder direkt auf das lokale Sunglasses DNS-Schild umschalten.",
+                        text = tr(
+                            "Du kannst das externe VPN über die Android-VPN-Einstellungen trennen (und dort ggf. 'Immer aktives VPN' ausschalten) oder direkt auf das lokale Sunglasses DNS-Schild umschalten.",
+                            "You can disconnect the external VPN via Android VPN settings (and disable 'Always-on VPN' if set), or switch directly to the local Sunglasses DNS Shield."
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextPrimary
                     )
@@ -812,7 +940,7 @@ fun NetworkAnonymityScreen(
                             contentColor = Color(0xFF041418)
                         )
                     ) {
-                        Text("Android-VPN-Einstellungen öffnen", fontWeight = FontWeight.Bold)
+                        Text(tr("Android-VPN-Einstellungen öffnen", "Open Android VPN Settings"), fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = {
@@ -822,14 +950,18 @@ fun NetworkAnonymityScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Auf Sunglasses DNS-Schild umschalten", color = ShieldEmerald, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            tr("Auf Sunglasses DNS-Schild umschalten", "Switch to Sunglasses DNS Shield"),
+                            color = ShieldEmerald,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showExternalVpnSwitchDialog = false }) {
-                    Text("Abbrechen", color = TextSecondary)
+                    Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
                 }
             }
         )
@@ -908,7 +1040,11 @@ private fun TunnelProviderRow(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (status.isActiveNow) "Aktiv verbunden ✓" else provider.badge,
+                        text = if (status.isActiveNow) {
+                            tr("Aktiv verbunden ✓", "Actively Connected ✓")
+                        } else {
+                            provider.badge
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = if (status.isActiveNow) ShieldEmerald else CyberCyan
                     )
@@ -929,9 +1065,9 @@ private fun TunnelProviderRow(
             ) {
                 Text(
                     text = when {
-                        status.isActiveNow -> "Aktiv ✓"
-                        status.isInstalled -> "Öffnen"
-                        else -> "Installieren"
+                        status.isActiveNow -> tr("Aktiv ✓", "Active ✓")
+                        status.isInstalled -> tr("Öffnen", "Open")
+                        else -> tr("Installieren", "Install")
                     },
                     fontWeight = FontWeight.Bold
                 )
@@ -958,7 +1094,12 @@ private fun openSettingsIntent(context: Context, action: String, onError: (Strin
         try {
             context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
-            onError("Einstellungen konnten nicht geöffnet werden.")
+            onError(
+                trNonCompose(
+                    "Einstellungen konnten nicht geöffnet werden.",
+                    "Could not open settings."
+                )
+            )
         }
     }
 }

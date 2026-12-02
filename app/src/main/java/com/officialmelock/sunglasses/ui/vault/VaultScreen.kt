@@ -85,6 +85,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trFolder
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.SystemDialogGuard
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBackground
@@ -104,10 +108,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private enum class VaultFilter(val label: String) {
-    ALL("Alle"),
-    IMAGES("Bilder"),
-    VIDEOS("Videos")
+private enum class VaultFilter {
+    ALL,
+    IMAGES,
+    VIDEOS;
+
+    @Composable
+    fun localizedLabel(): String = when (this) {
+        ALL -> tr("Alle", "All")
+        IMAGES -> tr("Bilder", "Images")
+        VIDEOS -> "Videos"
+    }
 }
 
 @Composable
@@ -163,14 +174,22 @@ fun VaultScreen(
         SystemDialogGuard.clear()
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         if (isDecoyMode) {
-            onShowMessage("Vault-Speicher steht in dieser Sitzung nicht zur Verfügung.")
+            onShowMessage(
+                trNonCompose(
+                    "Vault-Speicher steht in dieser Sitzung nicht zur Verfügung.",
+                    "Vault storage is not available in this session."
+                )
+            )
             return@rememberLauncherForActivityResult
         }
         isImporting = true
         scope.launch {
             var successCount = 0
             uris.forEachIndexed { idx, uri ->
-                importStatusText = "Verschlüssele Datei ${idx + 1} von ${uris.size} (AES-256-GCM)..."
+                importStatusText = trNonCompose(
+                    "Verschlüssele Datei ${idx + 1} von ${uris.size} (AES-256-GCM)...",
+                    "Encrypting file ${idx + 1} of ${uris.size} (AES-256-GCM)..."
+                )
                 val res = withContext(Dispatchers.IO) {
                     vaultRepository.importFromUri(uri, folder = targetImportFolder)
                 }
@@ -178,11 +197,15 @@ fun VaultScreen(
             }
             isImporting = false
             importStatusText = ""
+            val folderLabel = AppI18n.displayFolder(targetImportFolder)
             onShowMessage(
                 if (successCount > 0) {
-                    "$successCount Datei(en) verschlüsselt in '$targetImportFolder' gespeichert."
+                    trNonCompose(
+                        "$successCount Datei(en) verschlüsselt in '$folderLabel' gespeichert.",
+                        "Encrypted & saved $successCount file(s) to '$folderLabel'."
+                    )
                 } else {
-                    "Import fehlgeschlagen."
+                    trNonCompose("Import fehlgeschlagen.", "Import failed.")
                 }
             )
         }
@@ -248,10 +271,10 @@ fun VaultScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         IconButton(onClick = { exitSelectionMode() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Auswahl beenden", tint = TextPrimary)
+                            Icon(Icons.Default.Close, contentDescription = tr("Auswahl beenden", "Exit selection"), tint = TextPrimary)
                         }
                         Text(
-                            text = "${selectedIds.size} ausgewählt",
+                            text = tr("${selectedIds.size} ausgewählt", "${selectedIds.size} selected"),
                             style = MaterialTheme.typography.titleMedium,
                             color = CyberCyan,
                             fontWeight = FontWeight.Bold
@@ -272,7 +295,7 @@ fun VaultScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.SelectAll, contentDescription = "Alle auswählen", tint = TextPrimary)
+                            Icon(Icons.Default.SelectAll, contentDescription = tr("Alle auswählen", "Select all"), tint = TextPrimary)
                         }
                         IconButton(
                             onClick = { if (selectedIds.isNotEmpty()) showMoveDialog = true },
@@ -280,7 +303,7 @@ fun VaultScreen(
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.DriveFileMove,
-                                contentDescription = "In Ordner verschieben",
+                                contentDescription = tr("In Ordner verschieben", "Move to folder"),
                                 tint = if (selectedIds.isNotEmpty()) CyberCyan else TextMuted
                             )
                         }
@@ -290,7 +313,7 @@ fun VaultScreen(
                         ) {
                             Icon(
                                 Icons.Default.DeleteOutline,
-                                contentDescription = "Auswahl schreddern",
+                                contentDescription = tr("Auswahl schreddern", "Shred selection"),
                                 tint = if (selectedIds.isNotEmpty()) PanicCrimson else TextMuted
                             )
                         }
@@ -313,20 +336,23 @@ fun VaultScreen(
                             IconButton(onClick = onBack) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Zurück zu Modulen",
+                                    contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                                     tint = TextPrimary
                                 )
                             }
                         }
                         Column {
                             Text(
-                                text = "Vault · Verschlüsselter Tresor",
+                                text = tr("Vault · Verschlüsselter Tresor", "Vault · Encrypted Storage"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "${items.size} Dateien · $totalSizeLabel · AES-256-GCM",
+                                text = tr(
+                                    "${items.size} Dateien · $totalSizeLabel · AES-256-GCM",
+                                    "${items.size} files · $totalSizeLabel · AES-256-GCM"
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = ShieldEmerald
                             )
@@ -351,7 +377,7 @@ fun VaultScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Checklist,
-                                    contentDescription = "Mehrfachauswahl",
+                                    contentDescription = tr("Mehrfachauswahl", "Multi-select"),
                                     tint = TextSecondary,
                                     modifier = Modifier.size(19.dp)
                                 )
@@ -372,7 +398,7 @@ fun VaultScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Bilder oder Videos in Vault legen",
+                                contentDescription = tr("Bilder oder Videos in Vault legen", "Import images or videos to Vault"),
                                 tint = CyberCyan,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -388,7 +414,7 @@ fun VaultScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FlashOn,
-                                contentDescription = "Sofort-Wechsel",
+                                contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                                 tint = Color.White,
                                 modifier = Modifier.size(19.dp)
                             )
@@ -433,6 +459,7 @@ fun VaultScreen(
             allFolderChips.forEach { folderName ->
                 val count = if (folderName == "Alle") items.size else items.count { it.folder == folderName }
                 val isSelected = selectedFolder == folderName
+                val displayLabel = trFolder(folderName)
                 FilterChip(
                     selected = isSelected,
                     onClick = { selectedFolder = folderName },
@@ -444,7 +471,7 @@ fun VaultScreen(
                         )
                     },
                     label = {
-                        Text(if (count > 0 && folderName != "Alle") "$folderName ($count)" else folderName)
+                        Text(if (count > 0 && folderName != "Alle") "$displayLabel ($count)" else displayLabel)
                     },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
@@ -468,7 +495,7 @@ fun VaultScreen(
                             modifier = Modifier.size(16.dp)
                         )
                     },
-                    label = { Text("+ Ordner") },
+                    label = { Text(tr("+ Ordner", "+ Folder")) },
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = ObsidianCard,
                         labelColor = ShieldEmerald,
@@ -483,7 +510,7 @@ fun VaultScreen(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             singleLine = true,
-            placeholder = { Text("Im Vault suchen...", color = TextMuted) },
+            placeholder = { Text(tr("Im Vault suchen...", "Search Vault..."), color = TextMuted) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -510,7 +537,7 @@ fun VaultScreen(
                 FilterChip(
                     selected = filter == candidate,
                     onClick = { filter = candidate },
-                    label = { Text(candidate.label) },
+                    label = { Text(candidate.localizedLabel()) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
                         selectedLabelColor = CyberCyan,
@@ -522,7 +549,7 @@ fun VaultScreen(
             Spacer(modifier = Modifier.weight(1f))
             if (!isSelectionMode && items.isNotEmpty()) {
                 Text(
-                    text = "Lang drücken = Auswahl",
+                    text = tr("Lang drücken = Auswahl", "Long press = Select"),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted
                 )
@@ -530,6 +557,7 @@ fun VaultScreen(
         }
 
         if (filteredItems.isEmpty()) {
+            val activeFolderDisplay = trFolder(selectedFolder)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -549,16 +577,19 @@ fun VaultScreen(
                     )
                     Text(
                         text = if (items.isEmpty()) {
-                            "Dein Vault ist noch leer"
+                            tr("Dein Vault ist noch leer", "Your Vault is empty")
                         } else {
-                            "Keine Dateien in '$selectedFolder'"
+                            tr("Keine Dateien in '$activeFolderDisplay'", "No files in '$activeFolderDisplay'")
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Lege Bilder oder Videos hinein, nutze die Ghost-Cam oder speichere Medien direkt aus dem Secure Browser verschlüsselt im Vault.",
+                        text = tr(
+                            "Lege Bilder oder Videos hinein, nutze die Ghost-Cam oder speichere Medien direkt aus dem Secure Browser verschlüsselt im Vault.",
+                            "Import photos or videos, shoot with Ghost-Cam, or save online media directly from the Secure Browser encrypted into your Vault."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -576,7 +607,7 @@ fun VaultScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Bilder / Videos importieren", fontWeight = FontWeight.Bold)
+                        Text(tr("Bilder / Videos importieren", "Import Photos / Videos"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -626,7 +657,7 @@ fun VaultScreen(
                 showCreateFolderDialog = false
                 if (created != null) {
                     selectedFolder = created
-                    onShowMessage("Ordner '$created' erstellt.")
+                    onShowMessage(trNonCompose("Ordner '$created' erstellt.", "Folder '$created' created."))
                 }
             }
         )
@@ -641,7 +672,13 @@ fun VaultScreen(
                 val moved = vaultRepository.moveItemsToFolder(selectedIds, target)
                 showMoveDialog = false
                 exitSelectionMode()
-                onShowMessage("$moved Datei(en) in '$target' verschoben.")
+                val label = AppI18n.displayFolder(target)
+                onShowMessage(
+                    trNonCompose(
+                        "$moved Datei(en) in '$label' verschoben.",
+                        "Moved $moved file(s) to '$label'."
+                    )
+                )
             }
         )
     }
@@ -650,10 +687,19 @@ fun VaultScreen(
         AlertDialog(
             onDismissRequest = { showBatchDeleteDialog = false },
             containerColor = ObsidianSurface,
-            title = { Text("${selectedIds.size} Dateien schreddern?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    tr("${selectedIds.size} Dateien schreddern?", "Shred ${selectedIds.size} files?"),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Text(
-                    "Alle ${selectedIds.size} ausgewählten Dateien und ihre AES-256-Schlüssel werden unwiderruflich vernichtet.",
+                    tr(
+                        "Alle ${selectedIds.size} ausgewählten Dateien und ihre AES-256-Schlüssel werden unwiderruflich vernichtet.",
+                        "All ${selectedIds.size} selected files and their AES-256 keys will be permanently destroyed."
+                    ),
                     color = TextSecondary
                 )
             },
@@ -663,16 +709,21 @@ fun VaultScreen(
                         val deleted = vaultRepository.deleteItems(selectedIds)
                         showBatchDeleteDialog = false
                         exitSelectionMode()
-                        onShowMessage("$deleted Datei(en) sicher geschreddert.")
+                        onShowMessage(
+                            trNonCompose(
+                                "$deleted Datei(en) sicher geschreddert.",
+                                "Securely shredded $deleted file(s)."
+                            )
+                        )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PanicCrimson)
                 ) {
-                    Text("Alle vernichten", fontWeight = FontWeight.Bold)
+                    Text(tr("Alle vernichten", "Shred All"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showBatchDeleteDialog = false }) {
-                    Text("Abbrechen", color = TextSecondary)
+                    Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
                 }
             }
         )
@@ -685,7 +736,7 @@ fun VaultScreen(
             onSave = { newName ->
                 vaultRepository.renameItem(target.id, newName)
                 renameTarget = null
-                onShowMessage("Dateiname aktualisiert.")
+                onShowMessage(trNonCompose("Dateiname aktualisiert.", "Filename updated."))
             }
         )
     }
@@ -694,10 +745,13 @@ fun VaultScreen(
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
             containerColor = ObsidianSurface,
-            title = { Text("Sicher löschen?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(tr("Sicher löschen?", "Delete Securely?"), color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "\"${target.displayName}\" wird kryptografisch geschreddert (Schlüssel & Datei unwiderruflich vernichtet).",
+                    tr(
+                        "\"${target.displayName}\" wird kryptografisch geschreddert (Schlüssel & Datei unwiderruflich vernichtet).",
+                        "\"${target.displayName}\" will be cryptographically shredded (key & file permanently destroyed)."
+                    ),
                     color = TextSecondary
                 )
             },
@@ -706,16 +760,16 @@ fun VaultScreen(
                     onClick = {
                         vaultRepository.deleteItem(target.id)
                         deleteTarget = null
-                        onShowMessage("Datei sicher vernichtet.")
+                        onShowMessage(trNonCompose("Datei sicher vernichtet.", "File securely destroyed."))
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PanicCrimson)
                 ) {
-                    Text("Vernichten", fontWeight = FontWeight.Bold)
+                    Text(tr("Vernichten", "Shred"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) {
-                    Text("Abbrechen", color = TextSecondary)
+                    Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
                 }
             }
         )
@@ -787,7 +841,7 @@ private fun VaultItemTile(
             if (item.mediaType == VaultMediaType.VIDEO) {
                 Icon(
                     imageVector = Icons.Default.PlayCircleFilled,
-                    contentDescription = "Video abspielen",
+                    contentDescription = tr("Video abspielen", "Play video"),
                     tint = Color.White.copy(alpha = 0.88f),
                     modifier = Modifier.size(40.dp)
                 )
@@ -798,7 +852,7 @@ private fun VaultItemTile(
                 text = if (item.mediaType == VaultMediaType.VIDEO) {
                     if (item.durationMs > 0L) formatDurationMs(item.durationMs) else "VIDEO"
                 } else {
-                    "BILD"
+                    tr("BILD", "IMAGE")
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White,
@@ -825,7 +879,7 @@ private fun VaultItemTile(
             } else {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Verschlüsselt",
+                    contentDescription = tr("Verschlüsselt", "Encrypted"),
                     tint = ShieldEmerald,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -836,7 +890,7 @@ private fun VaultItemTile(
 
             // Folder tag bottom-left
             Text(
-                text = item.folder,
+                text = trFolder(item.folder),
                 style = MaterialTheme.typography.labelSmall,
                 color = CyberCyan,
                 fontWeight = FontWeight.SemiBold,
@@ -877,7 +931,7 @@ private fun VaultItemTile(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Umbenennen",
+                            contentDescription = tr("Umbenennen", "Rename"),
                             tint = TextSecondary,
                             modifier = Modifier
                                 .size(20.dp)
@@ -886,7 +940,7 @@ private fun VaultItemTile(
                         )
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Löschen",
+                            contentDescription = tr("Löschen", "Delete"),
                             tint = PanicCrimson,
                             modifier = Modifier
                                 .size(20.dp)
@@ -909,13 +963,19 @@ private fun CreateFolderDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
-        title = { Text("Neuen Vault-Ordner erstellen", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                tr("Neuen Vault-Ordner erstellen", "Create New Vault Folder"),
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("Ordnername (z. B. Verträge, Urlaub)") },
+                label = { Text(tr("Ordnername (z. B. Verträge, Urlaub)", "Folder Name (e.g. Contracts, Travel)")) },
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -928,11 +988,11 @@ private fun CreateFolderDialog(
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text("Erstellen", fontWeight = FontWeight.Bold)
+                Text(tr("Erstellen", "Create"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel"), color = TextSecondary) }
         }
     )
 }
@@ -950,7 +1010,7 @@ private fun MoveToFolderDialog(
         containerColor = ObsidianSurface,
         title = {
             Text(
-                "$selectedCount Datei(en) verschieben",
+                tr("$selectedCount Datei(en) verschieben", "Move $selectedCount file(s)"),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -970,14 +1030,14 @@ private fun MoveToFolderDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(Icons.Default.Folder, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(18.dp))
-                        Text(folder, color = TextPrimary, fontWeight = FontWeight.Medium)
+                        Text(trFolder(folder), color = TextPrimary, fontWeight = FontWeight.Medium)
                     }
                 }
                 OutlinedTextField(
                     value = customFolder,
                     onValueChange = { customFolder = it },
                     singleLine = true,
-                    label = { Text("Oder neuen Ordner anlegen...") },
+                    label = { Text(tr("Oder neuen Ordner anlegen...", "Or create new folder...")) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -991,12 +1051,12 @@ private fun MoveToFolderDialog(
                         contentColor = Color(0xFF041418)
                     )
                 ) {
-                    Text("Verschieben", fontWeight = FontWeight.Bold)
+                    Text(tr("Verschieben", "Move"), fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel"), color = TextSecondary) }
         }
     )
 }
@@ -1011,13 +1071,13 @@ private fun RenameVaultItemDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
-        title = { Text("Datei umbenennen", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(tr("Datei umbenennen", "Rename File"), color = TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("Neuer Name") },
+                label = { Text(tr("Neuer Name", "New Name")) },
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -1030,12 +1090,12 @@ private fun RenameVaultItemDialog(
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text("Speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Speichern", "Save"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = TextSecondary)
+                Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
             }
         }
     )

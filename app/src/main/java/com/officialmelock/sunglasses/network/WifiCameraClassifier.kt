@@ -3,14 +3,18 @@
 
 package com.officialmelock.sunglasses.network
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.util.Locale
 
-enum class LanDeviceRisk(val sortPriority: Int, val badgeLabel: String) {
-    SUSPICIOUS_CAMERA(0, "MÖGLICHE KAMERA"),
-    UNKNOWN_IOT(1, "PRÜFEN / IOT"),
-    NORMAL_DEVICE(2, "NORMAL"),
-    ROUTER_GATEWAY(3, "ROUTER"),
-    THIS_DEVICE(4, "DEIN HANDY")
+enum class LanDeviceRisk(val sortPriority: Int, private val badgeDe: String, private val badgeEn: String) {
+    SUSPICIOUS_CAMERA(0, "MÖGLICHE KAMERA", "POSSIBLE CAMERA"),
+    UNKNOWN_IOT(1, "PRÜFEN / IOT", "CHECK / IOT"),
+    NORMAL_DEVICE(2, "NORMAL", "NORMAL"),
+    ROUTER_GATEWAY(3, "ROUTER", "ROUTER"),
+    THIS_DEVICE(4, "DEIN HANDY", "THIS DEVICE");
+
+    val badgeLabel: String
+        get() = trNonCompose(badgeDe, badgeEn)
 }
 
 data class DiscoveredLanDevice(
@@ -27,10 +31,13 @@ data class DiscoveredLanDevice(
     val isGateway: Boolean = false
 )
 
-enum class HotspotRisk(val sortPriority: Int, val badgeLabel: String) {
-    SUSPICIOUS_CAMERA_AP(0, "KAMERA-HOTSPOT"),
-    HIDDEN_STRONG_AP(1, "VERSTECKT & NAH"),
-    NORMAL_AP(2, "NORMALES WLAN")
+enum class HotspotRisk(val sortPriority: Int, private val badgeDe: String, private val badgeEn: String) {
+    SUSPICIOUS_CAMERA_AP(0, "KAMERA-HOTSPOT", "CAMERA HOTSPOT"),
+    HIDDEN_STRONG_AP(1, "VERSTECKT & NAH", "HIDDEN & CLOSE"),
+    NORMAL_AP(2, "NORMALES WLAN", "NORMAL WI-FI");
+
+    val badgeLabel: String
+        get() = trNonCompose(badgeDe, badgeEn)
 }
 
 data class NearbyWifiHotspot(
@@ -54,28 +61,29 @@ object WifiCameraClassifier {
     val IOT_OR_WEB_PORTS = setOf(80, 443, 8080, 8081, 23, 5555)
     val CONSUMER_DEVICE_PORTS = setOf(62078, 5357, 445, 8008, 8009, 9100, 631)
 
-    val PORT_LABELS: Map<Int, String> = mapOf(
-        554 to "RTSP-Video (554)",
-        8554 to "RTSP-Alt (8554)",
-        37777 to "Dahua-Kamera (37777)",
-        34567 to "XMeye/Mini-Cam (34567)",
-        8899 to "ONVIF-Kamera (8899)",
-        8000 to "Hikvision/Stream (8000)",
-        1935 to "RTMP-Video (1935)",
-        5000 to "UPnP/ONVIF (5000)",
-        80 to "HTTP (80)",
-        443 to "HTTPS (443)",
-        8080 to "HTTP-Web (8080)",
-        8081 to "Kamera-Web (8081)",
-        23 to "Telnet (23)",
-        22 to "SSH (22)",
-        53 to "DNS (53)",
-        445 to "SMB/Dateifreigabe (445)",
-        5357 to "Windows-Dienst (5357)",
-        62078 to "Apple iPhone/iPad (62078)",
-        8008 to "Chromecast/TV (8008)",
-        5555 to "ADB/IoT (5555)"
-    )
+    val PORT_LABELS: Map<Int, String>
+        get() = mapOf(
+            554 to trNonCompose("RTSP-Video (554)", "RTSP Video (554)"),
+            8554 to trNonCompose("RTSP-Alt (8554)", "RTSP Alt (8554)"),
+            37777 to trNonCompose("Dahua-Kamera (37777)", "Dahua Camera (37777)"),
+            34567 to trNonCompose("XMeye/Mini-Cam (34567)", "XMeye/Mini-Cam (34567)"),
+            8899 to trNonCompose("ONVIF-Kamera (8899)", "ONVIF Camera (8899)"),
+            8000 to trNonCompose("Hikvision/Stream (8000)", "Hikvision/Stream (8000)"),
+            1935 to trNonCompose("RTMP-Video (1935)", "RTMP Video (1935)"),
+            5000 to "UPnP/ONVIF (5000)",
+            80 to "HTTP (80)",
+            443 to "HTTPS (443)",
+            8080 to "HTTP-Web (8080)",
+            8081 to trNonCompose("Kamera-Web (8081)", "Camera Web (8081)"),
+            23 to "Telnet (23)",
+            22 to "SSH (22)",
+            53 to "DNS (53)",
+            445 to trNonCompose("SMB/Dateifreigabe (445)", "SMB File Share (445)"),
+            5357 to trNonCompose("Windows-Dienst (5357)", "Windows Service (5357)"),
+            62078 to "Apple iPhone/iPad (62078)",
+            8008 to "Chromecast/TV (8008)",
+            5555 to "ADB/IoT (5555)"
+        )
 
     private val CAMERA_KEYWORDS = listOf(
         "ipcam", "ip-cam", "netcam", "webcam", "spycam", "minicam", "wificam", "hdwificam",
@@ -177,13 +185,13 @@ object WifiCameraClassifier {
             return DiscoveredLanDevice(
                 ip = ip,
                 hostname = cleanHost,
-                displayName = cleanHost ?: "Dieses Smartphone",
+                displayName = cleanHost ?: trNonCompose("Dieses Smartphone", "This Smartphone"),
                 risk = LanDeviceRisk.THIS_DEVICE,
-                categoryLabel = "Dein eigenes Gerät",
+                categoryLabel = trNonCompose("Dein eigenes Gerät", "Your own device"),
                 openPorts = openPorts.sorted(),
                 serviceHints = serviceHints,
                 bannerSummary = bannerSummary,
-                reasons = listOf("Lokale WLAN-IP dieses Smartphones."),
+                reasons = listOf(trNonCompose("Lokale WLAN-IP dieses Smartphones.", "Local Wi-Fi IP of this smartphone.")),
                 isThisDevice = true,
                 isGateway = false
             )
@@ -202,28 +210,28 @@ object WifiCameraClassifier {
         val hasConsumerPort = portSet.any { it in CONSUMER_DEVICE_PORTS }
 
         if (rtspConfirmed) {
-            reasons.add("Aktiver RTSP-Videostream auf Port 554/8554 bestätigt!")
+            reasons.add(trNonCompose("Aktiver RTSP-Videostream auf Port 554/8554 bestätigt!", "Active RTSP video stream confirmed on port 554/8554!"))
         } else if (554 in portSet || 8554 in portSet) {
-            reasons.add("RTSP-Kamera-/Streaming-Port (554/8554) ist offen.")
+            reasons.add(trNonCompose("RTSP-Kamera-/Streaming-Port (554/8554) ist offen.", "RTSP camera/streaming port (554/8554) is open."))
         }
-        if (34567 in portSet) reasons.add("Port 34567 offen (typisch für günstige XMeye-/Mini-Spionagekameras).")
-        if (37777 in portSet) reasons.add("Port 37777 offen (Dahua IP-Kamera / Rekorder).")
-        if (8899 in portSet) reasons.add("Port 8899 offen (ONVIF-Kamera-Steuerung).")
-        if (8000 in portSet) reasons.add("Port 8000 offen (häufig Hikvision-Kameras oder Video-Server).")
+        if (34567 in portSet) reasons.add(trNonCompose("Port 34567 offen (typisch für günstige XMeye-/Mini-Spionagekameras).", "Port 34567 open (common on XMeye/mini spy cameras)."))
+        if (37777 in portSet) reasons.add(trNonCompose("Port 37777 offen (Dahua IP-Kamera / Rekorder).", "Port 37777 open (Dahua IP camera / NVR)."))
+        if (8899 in portSet) reasons.add(trNonCompose("Port 8899 offen (ONVIF-Kamera-Steuerung).", "Port 8899 open (ONVIF camera control)."))
+        if (8000 in portSet) reasons.add(trNonCompose("Port 8000 offen (häufig Hikvision-Kameras oder Video-Server).", "Port 8000 open (often Hikvision cameras or video servers)."))
         if (matchedCamKeyword != null) {
-            reasons.add("Kamera-/Streaming-Signatur erkannt („$matchedCamKeyword“).")
+            reasons.add(trNonCompose("Kamera-/Streaming-Signatur erkannt („$matchedCamKeyword“).", "Camera/streaming signature detected (\"$matchedCamKeyword\")."))
         }
         if (hasRtspHint) {
-            reasons.add("mDNS/UPnP meldet einen Kamera- oder RTSP-Dienst.")
+            reasons.add(trNonCompose("mDNS/UPnP meldet einen Kamera- oder RTSP-Dienst.", "mDNS/UPnP advertises a camera or RTSP service."))
         }
 
         // 1. Router / Gateway check (unless it explicitly exposes an RTSP camera stream!)
         if ((isGateway || (53 in portSet && matchedRouterKeyword != null)) && !rtspConfirmed && !hasHighCamPort) {
-            val routerReasons = listOf("Standard-Gateway / WLAN-Router dieses Netzwerks.") + reasons
+            val routerReasons = listOf(trNonCompose("Standard-Gateway / WLAN-Router dieses Netzwerks.", "Default gateway / Wi-Fi router of this network.")) + reasons
             return DiscoveredLanDevice(
                 ip = ip,
                 hostname = cleanHost,
-                displayName = cleanHost ?: "WLAN-Router ($ip)",
+                displayName = cleanHost ?: trNonCompose("WLAN-Router ($ip)", "Wi-Fi Router ($ip)"),
                 risk = LanDeviceRisk.ROUTER_GATEWAY,
                 categoryLabel = "Router / Gateway",
                 openPorts = openPorts.sorted(),
@@ -242,17 +250,17 @@ object WifiCameraClassifier {
             (hasSecondaryCamPort && matchedConsumerKeyword == null && !hasConsumerPort)
 
         if (isSuspiciousCamera) {
-            val display = cleanHost ?: bannerSummary?.take(36) ?: "Unbekannte IP-Kamera ($ip)"
+            val display = cleanHost ?: bannerSummary?.take(36) ?: trNonCompose("Unbekannte IP-Kamera ($ip)", "Unknown IP Camera ($ip)")
             return DiscoveredLanDevice(
                 ip = ip,
                 hostname = cleanHost,
                 displayName = display,
                 risk = LanDeviceRisk.SUSPICIOUS_CAMERA,
-                categoryLabel = "Verdächtige Kamera / Video-Gerät",
+                categoryLabel = trNonCompose("Verdächtige Kamera / Video-Gerät", "Suspicious Camera / Video Device"),
                 openPorts = openPorts.sorted(),
                 serviceHints = serviceHints,
                 bannerSummary = bannerSummary,
-                reasons = reasons.ifEmpty { listOf("Typische IP-Kamera-Merkmale im WLAN gefunden.") }
+                reasons = reasons.ifEmpty { listOf(trNonCompose("Typische IP-Kamera-Merkmale im WLAN gefunden.", "Typical IP camera traits found on Wi-Fi.")) }
             )
         }
 
@@ -265,18 +273,40 @@ object WifiCameraClassifier {
 
         if (matchedIotKeyword != null || hasTelnetOrAdb || hasUnidentifiedWeb) {
             if (matchedIotKeyword != null) {
-                reasons.add("IoT-Chip/Modul erkannt („$matchedIotKeyword“) – wird oft in Mini-Kameras oder Smart-Home-Geräten verbaut.")
+                reasons.add(
+                    trNonCompose(
+                        "IoT-Chip/Modul erkannt („$matchedIotKeyword“) – wird oft in Mini-Kameras oder Smart-Home-Geräten verbaut.",
+                        "IoT chip/module detected (\"$matchedIotKeyword\") – commonly used in mini cameras or smart-home devices."
+                    )
+                )
             }
-            if (23 in portSet) reasons.add("Unsicheres Telnet (Port 23) offen – häufig bei billigen IoT-/Kamera-Geräten.")
-            if (5555 in portSet) reasons.add("Offener Port 5555 (ADB / IoT-Schnittstelle).")
-            if (hasUnidentifiedWeb) reasons.add("Unbekanntes Gerät mit eigener Web-Oberfläche (${openPorts.filter { it in setOf(80, 8080, 8081) }.joinToString()}).")
+            if (23 in portSet) {
+                reasons.add(
+                    trNonCompose(
+                        "Unsicheres Telnet (Port 23) offen – häufig bei billigen IoT-/Kamera-Geräten.",
+                        "Insecure Telnet (port 23) open – common on low-cost IoT/camera hardware."
+                    )
+                )
+            }
+            if (5555 in portSet) {
+                reasons.add(trNonCompose("Offener Port 5555 (ADB / IoT-Schnittstelle).", "Open port 5555 (ADB / IoT interface)."))
+            }
+            if (hasUnidentifiedWeb) {
+                val webPorts = openPorts.filter { it in setOf(80, 8080, 8081) }.joinToString()
+                reasons.add(
+                    trNonCompose(
+                        "Unbekanntes Gerät mit eigener Web-Oberfläche ($webPorts).",
+                        "Unknown device exposing a web interface ($webPorts)."
+                    )
+                )
+            }
 
             return DiscoveredLanDevice(
                 ip = ip,
                 hostname = cleanHost,
-                displayName = cleanHost ?: "Unbekanntes IoT-Gerät ($ip)",
+                displayName = cleanHost ?: trNonCompose("Unbekanntes IoT-Gerät ($ip)", "Unknown IoT Device ($ip)"),
                 risk = LanDeviceRisk.UNKNOWN_IOT,
-                categoryLabel = "Unbekanntes IoT / Prüfen",
+                categoryLabel = trNonCompose("Unbekanntes IoT / Prüfen", "Unknown IoT / Inspect"),
                 openPorts = openPorts.sorted(),
                 serviceHints = serviceHints,
                 bannerSummary = bannerSummary,
@@ -286,25 +316,27 @@ object WifiCameraClassifier {
 
         // 4. Normal consumer device (Phone, PC, TV, Printer, Speaker, silent host)
         val category = when {
-            62078 in portSet || combinedText.contains("iphone") || combinedText.contains("ipad") -> "Apple-Gerät (iPhone / iPad)"
-            5357 in portSet || 445 in portSet || combinedText.contains("windows") -> "PC / NAS / Dateiserver"
-            8008 in portSet || 8009 in portSet || combinedText.contains("chromecast") || combinedText.contains("tv") -> "Smart-TV / Streaming"
-            9100 in portSet || 631 in portSet || combinedText.contains("printer") -> "Drucker"
-            matchedConsumerKeyword != null -> "Bekanntes Heimgerät"
-            else -> "Aktiv im WLAN (keine Kamera-Ports)"
+            62078 in portSet || combinedText.contains("iphone") || combinedText.contains("ipad") -> trNonCompose("Apple-Gerät (iPhone / iPad)", "Apple Device (iPhone / iPad)")
+            5357 in portSet || 445 in portSet || combinedText.contains("windows") -> trNonCompose("PC / NAS / Dateiserver", "PC / NAS / File Server")
+            8008 in portSet || 8009 in portSet || combinedText.contains("chromecast") || combinedText.contains("tv") -> "Smart TV / Streaming"
+            9100 in portSet || 631 in portSet || combinedText.contains("printer") -> trNonCompose("Drucker", "Printer")
+            matchedConsumerKeyword != null -> trNonCompose("Bekanntes Heimgerät", "Known Home Device")
+            else -> trNonCompose("Aktiv im WLAN (keine Kamera-Ports)", "Active on Wi-Fi (no camera ports)")
         }
+        val portLabels = PORT_LABELS
         val normalReasons = buildList {
             if (openPorts.isEmpty()) {
-                add("Gerät antwortet im WLAN, hat aber keine offenen Kamera- oder Streaming-Ports.")
+                add(trNonCompose("Gerät antwortet im WLAN, hat aber keine offenen Kamera- oder Streaming-Ports.", "Device responded on Wi-Fi with no open camera or streaming ports."))
             } else {
-                add("Offene Standard-Ports: ${openPorts.joinToString { PORT_LABELS[it] ?: it.toString() }}.")
+                val listStr = openPorts.joinToString { portLabels[it] ?: it.toString() }
+                add(trNonCompose("Offene Standard-Ports: $listStr.", "Open standard ports: $listStr."))
             }
         }
 
         return DiscoveredLanDevice(
             ip = ip,
             hostname = cleanHost,
-            displayName = cleanHost ?: "WLAN-Gerät ($ip)",
+            displayName = cleanHost ?: trNonCompose("WLAN-Gerät ($ip)", "Wi-Fi Device ($ip)"),
             risk = LanDeviceRisk.NORMAL_DEVICE,
             categoryLabel = category,
             openPorts = openPorts.sorted(),
@@ -334,23 +366,32 @@ object WifiCameraClassifier {
                 rssi = rssi,
                 frequencyMhz = frequencyMhz,
                 risk = HotspotRisk.SUSPICIOUS_CAMERA_AP,
-                reason = "SSID-Muster typisch für eigenständige Mini-WLAN-Kameras (z. B. V380 / LookCam / HDWiFiCam / ESP32)!"
+                reason = trNonCompose(
+                    "SSID-Muster typisch für eigenständige Mini-WLAN-Kameras (z. B. V380 / LookCam / HDWiFiCam / ESP32)!",
+                    "SSID pattern typical of standalone mini Wi-Fi cameras (e.g., V380 / LookCam / HDWiFiCam / ESP32)!"
+                )
             )
             trimmed.isEmpty() && rssi >= -55 -> NearbyWifiHotspot(
-                ssid = "(Verstecktes WLAN)",
+                ssid = trNonCompose("(Verstecktes WLAN)", "(Hidden Wi-Fi)"),
                 bssid = bssid,
                 rssi = rssi,
                 frequencyMhz = frequencyMhz,
                 risk = HotspotRisk.HIDDEN_STRONG_AP,
-                reason = "Versteckter WLAN-Hotspot mit sehr starkem Signal direkt in diesem Raum ($rssi dBm)."
+                reason = trNonCompose(
+                    "Versteckter WLAN-Hotspot mit sehr starkem Signal direkt in diesem Raum ($rssi dBm).",
+                    "Hidden Wi-Fi hotspot with a very strong signal right inside this room ($rssi dBm)."
+                )
             )
             else -> NearbyWifiHotspot(
-                ssid = trimmed.ifEmpty { "(Verstecktes WLAN)" },
+                ssid = trimmed.ifEmpty { trNonCompose("(Verstecktes WLAN)", "(Hidden Wi-Fi)") },
                 bssid = bssid,
                 rssi = rssi,
                 frequencyMhz = frequencyMhz,
                 risk = HotspotRisk.NORMAL_AP,
-                reason = "Reguläres WLAN-Netzwerk in Reichweite ($rssi dBm)."
+                reason = trNonCompose(
+                    "Reguläres WLAN-Netzwerk in Reichweite ($rssi dBm).",
+                    "Regular Wi-Fi network in range ($rssi dBm)."
+                )
             )
         }
     }

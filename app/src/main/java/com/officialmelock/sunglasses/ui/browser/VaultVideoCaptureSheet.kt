@@ -68,6 +68,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBackground
 import com.officialmelock.sunglasses.ui.theme.ObsidianBorder
@@ -108,6 +112,7 @@ fun VaultVideoCaptureSheet(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val lang = LocalAppLang.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val downloader = remember(vaultRepository) { VaultMediaDownloader(vaultRepository) }
 
@@ -115,7 +120,9 @@ fun VaultVideoCaptureSheet(
         mutableIntStateOf(if (detectedVideos.isEmpty() && detectedImages.isNotEmpty()) 1 else 0)
     }
 
-    var customTitle by remember(pageTitle) { mutableStateOf(pageTitle.ifBlank { "Sunglasses_Medium" }) }
+    var customTitle by remember(pageTitle) {
+        mutableStateOf(pageTitle.ifBlank { trNonCompose("Sunglasses_Medium", "Sunglasses_Media") })
+    }
     var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableStateOf<VaultDownloadProgress?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -125,7 +132,10 @@ fun VaultVideoCaptureSheet(
 
     fun startVideoDownload(video: DetectedWebVideo) {
         if (isDecoyMode) {
-            errorMessage = "Vault-Speicher steht in dieser Sitzung nicht zur Verfügung."
+            errorMessage = trNonCompose(
+                "Vault-Speicher steht in dieser Sitzung nicht zur Verfügung.",
+                "Vault storage is not available in this session."
+            )
             return
         }
         errorMessage = null
@@ -150,14 +160,20 @@ fun VaultVideoCaptureSheet(
                 savedSuccessName = item.displayName
                 savedScanSummary = item.securityScanSummary
             }.onFailure { err ->
-                errorMessage = err.message ?: "Speichern fehlgeschlagen."
+                errorMessage = err.message ?: trNonCompose(
+                    "Speichern fehlgeschlagen.",
+                    "Save failed."
+                )
             }
         }
     }
 
     fun startImageDownload(image: DetectedWebImage, indexHint: Int) {
         if (isDecoyMode) {
-            errorMessage = "Vault-Speicher steht in dieser Sitzung nicht zur Verfügung."
+            errorMessage = trNonCompose(
+                "Vault-Speicher steht in dieser Sitzung nicht zur Verfügung.",
+                "Vault storage is not available in this session."
+            )
             return
         }
         errorMessage = null
@@ -183,9 +199,15 @@ fun VaultVideoCaptureSheet(
             downloadProgress = null
             result.onSuccess { item ->
                 savedSuccessName = item.displayName
-                savedScanSummary = "EXIF/GPS entfernt · AES-256-GCM verschlüsselt"
+                savedScanSummary = trNonCompose(
+                    "EXIF/GPS entfernt · AES-256-GCM verschlüsselt",
+                    "EXIF/GPS stripped · AES-256-GCM encrypted"
+                )
             }.onFailure { err ->
-                errorMessage = err.message ?: "Bild-Download fehlgeschlagen."
+                errorMessage = err.message ?: trNonCompose(
+                    "Bild-Download fehlgeschlagen.",
+                    "Image download failed."
+                )
             }
         }
     }
@@ -215,13 +237,16 @@ fun VaultVideoCaptureSheet(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Medien-Vorschau · In Vault speichern",
+                        text = tr("Medien-Vorschau · In Vault speichern", "Media Preview · Save to Vault"),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Live-Vorschau im RAM · Videos: Malware-Scan · Bilder: EXIF-frei",
+                        text = tr(
+                            "Live-Vorschau im RAM · Videos: Malware-Scan · Bilder: EXIF-frei",
+                            "Live RAM preview · Videos: Malware scan · Images: EXIF-free"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = ShieldEmerald
                     )
@@ -233,14 +258,14 @@ fun VaultVideoCaptureSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Seite erneut scannen",
+                        contentDescription = tr("Seite erneut scannen", "Rescan page"),
                         tint = CyberCyan,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            // Two-tab selector: Videos | Bilder
+            // Two-tab selector: Videos | Bilder / Images
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -257,7 +282,7 @@ fun VaultVideoCaptureSheet(
                     onClick = { selectedTab = 0 }
                 )
                 CaptureTabChip(
-                    label = "Bilder (${detectedImages.size})",
+                    label = tr("Bilder (${detectedImages.size})", "Images (${detectedImages.size})"),
                     selected = selectedTab == 1,
                     modifier = Modifier.weight(1f),
                     onClick = { selectedTab = 1 }
@@ -281,14 +306,14 @@ fun VaultVideoCaptureSheet(
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldEmerald)
                         Column {
                             Text(
-                                text = "Gespeichert: $savedSuccessName",
+                                text = tr("Gespeichert: $savedSuccessName", "Saved: $savedSuccessName"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                             savedScanSummary?.let { summary ->
                                 Text(
-                                    text = summary,
+                                    text = AppI18n.translate(summary, lang),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = ShieldEmerald
                                 )
@@ -307,7 +332,7 @@ fun VaultVideoCaptureSheet(
                             contentColor = Color(0xFF041B12)
                         )
                     ) {
-                        Text("Jetzt im Vault ansehen", fontWeight = FontWeight.Bold)
+                        Text(tr("Jetzt im Vault ansehen", "View in Vault Now"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -324,7 +349,7 @@ fun VaultVideoCaptureSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = prog?.statusText ?: "Starte verschlüsselten Download...",
+                        text = prog?.statusText ?: tr("Starte verschlüsselten Download...", "Starting encrypted download..."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = CyberCyan,
                         fontWeight = FontWeight.SemiBold
@@ -349,7 +374,10 @@ fun VaultVideoCaptureSheet(
                         )
                         if ((prog?.downloadedBytes ?: 0L) > 0L) {
                             Text(
-                                text = "${formatFileSize(prog!!.downloadedBytes)} verschlüsselt...",
+                                text = tr(
+                                    "${formatFileSize(prog!!.downloadedBytes)} verschlüsselt...",
+                                    "${formatFileSize(prog!!.downloadedBytes)} encrypted..."
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TextSecondary
                             )
@@ -375,7 +403,7 @@ fun VaultVideoCaptureSheet(
                     onValueChange = { customTitle = it },
                     enabled = !isDownloading,
                     singleLine = true,
-                    label = { Text("Dateiname-Vorlage im Vault") },
+                    label = { Text(tr("Dateiname-Vorlage im Vault", "Vault Filename Template")) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -386,9 +414,18 @@ fun VaultVideoCaptureSheet(
                 // ===============================================================
                 if (detectedVideos.isEmpty()) {
                     EmptyMediaScanCard(
-                        title = "Noch kein direktes Video auf dieser Seite erkannt",
-                        description = "Tippe im Browser kurz auf 'Play', damit das Video geladen wird, und scanne danach erneut. Unterstützt werden MP4, WebM, MOV & unverschlüsselte HLS-Streams (.m3u8).",
-                        buttonLabel = "Seite erneut nach Videos & Bildern scannen",
+                        title = tr(
+                            "Noch kein direktes Video auf dieser Seite erkannt",
+                            "No direct video detected on this page yet"
+                        ),
+                        description = tr(
+                            "Tippe im Browser kurz auf 'Play', damit das Video geladen wird, und scanne danach erneut. Unterstützt werden MP4, WebM, MOV & unverschlüsselte HLS-Streams (.m3u8).",
+                            "Tap 'Play' briefly in the browser so the stream loads, then rescan. Supports MP4, WebM, MOV & unencrypted HLS streams (.m3u8)."
+                        ),
+                        buttonLabel = tr(
+                            "Seite erneut nach Videos & Bildern scannen",
+                            "Rescan Page for Videos & Images"
+                        ),
                         onRescan = onRescanPage
                     )
                 } else {
@@ -414,18 +451,30 @@ fun VaultVideoCaptureSheet(
                 }
             } else {
                 // ===============================================================
-                // BILDER TAB: 2-Column Visual Image Thumbnail Grid + Tap to Zoom
+                // IMAGES TAB: 2-Column Visual Image Thumbnail Grid + Tap to Zoom
                 // ===============================================================
                 if (detectedImages.isEmpty()) {
                     EmptyMediaScanCard(
-                        title = "Keine größeren Bilder auf dieser Seite gefunden",
-                        description = "Kleine Icons und Tracking-Pixel werden automatisch ausgeblendet. Scrolle auf der Seite bis das Bild geladen ist und scanne dann erneut.",
-                        buttonLabel = "Seite erneut nach Bildern scannen",
+                        title = tr(
+                            "Keine größeren Bilder auf dieser Seite gefunden",
+                            "No larger images found on this page"
+                        ),
+                        description = tr(
+                            "Kleine Icons und Tracking-Pixel werden automatisch ausgeblendet. Scrolle auf der Seite bis das Bild geladen ist und scanne dann erneut.",
+                            "Small icons and tracking pixels are hidden automatically. Scroll the page until the image loads, then rescan."
+                        ),
+                        buttonLabel = tr(
+                            "Seite erneut nach Bildern scannen",
+                            "Rescan Page for Images"
+                        ),
                         onRescan = onRescanPage
                     )
                 } else {
                     Text(
-                        text = "Tippe auf ein Vorschaubild zum Vergrößern oder direkt auf 'In Vault'",
+                        text = tr(
+                            "Tippe auf ein Vorschaubild zum Vergrößern oder direkt auf 'In Vault'",
+                            "Tap a thumbnail to zoom in or tap 'To Vault' directly"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
@@ -545,7 +594,7 @@ private fun VideoPreviewCard(
             if (bmp != null) {
                 Image(
                     bitmap = bmp.asImageBitmap(),
-                    contentDescription = "Video-Vorschau #$index",
+                    contentDescription = tr("Video-Vorschau #$index", "Video preview #$index"),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -571,7 +620,7 @@ private fun VideoPreviewCard(
                         modifier = Modifier.size(28.dp)
                     )
                     Text(
-                        text = "Lade Video-Vorschau...",
+                        text = tr("Lade Video-Vorschau...", "Loading video preview..."),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
@@ -588,7 +637,10 @@ private fun VideoPreviewCard(
                         modifier = Modifier.size(38.dp)
                     )
                     Text(
-                        text = "Vorschau vom Server geschützt (${video.kind.label})",
+                        text = tr(
+                            "Vorschau vom Server geschützt (${video.kind.label})",
+                            "Preview protected by server (${video.kind.label})"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextMuted
                     )
@@ -675,7 +727,7 @@ private fun VideoPreviewCard(
                     contentColor = Color(0xFF041418)
                 )
             ) {
-                Text("In Vault", fontWeight = FontWeight.Bold)
+                Text(tr("In Vault", "To Vault"), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -775,7 +827,7 @@ private fun ImagePreviewTile(
             ) {
                 Icon(
                     imageVector = Icons.Default.ZoomIn,
-                    contentDescription = "Vergrößern",
+                    contentDescription = tr("Vergrößern", "Zoom in"),
                     tint = Color.White,
                     modifier = Modifier.size(15.dp)
                 )
@@ -806,7 +858,7 @@ private fun ImagePreviewTile(
                     contentColor = Color(0xFF041B12)
                 )
             ) {
-                Text("In Vault", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(tr("In Vault", "To Vault"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -862,7 +914,7 @@ private fun ImageZoomPreviewDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = image.altText.ifBlank { "Bild-Vorschau" },
+                        text = image.altText.ifBlank { tr("Bild-Vorschau", "Image Preview") },
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
@@ -880,7 +932,7 @@ private fun ImageZoomPreviewDialog(
                     )
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Schließen", tint = TextSecondary)
+                    Icon(Icons.Default.Close, contentDescription = tr("Schließen", "Close"), tint = TextSecondary)
                 }
             }
 
@@ -896,14 +948,14 @@ private fun ImageZoomPreviewDialog(
                 if (bmp != null) {
                     Image(
                         bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Große Bild-Vorschau",
+                        contentDescription = tr("Große Bild-Vorschau", "Large image preview"),
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else if (loading) {
                     CircularProgressIndicator(color = ShieldEmerald)
                 } else {
-                    Text("Vorschau konnte nicht geladen werden.", color = TextMuted)
+                    Text(tr("Vorschau konnte nicht geladen werden.", "Preview could not be loaded."), color = TextMuted)
                 }
             }
 
@@ -919,7 +971,7 @@ private fun ImageZoomPreviewDialog(
             ) {
                 Icon(Icons.Default.EnhancedEncryption, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("EXIF-frei in den Vault speichern", fontWeight = FontWeight.Bold)
+                Text(tr("EXIF-frei in den Vault speichern", "Save EXIF-Free to Vault"), fontWeight = FontWeight.Bold)
             }
         }
     }

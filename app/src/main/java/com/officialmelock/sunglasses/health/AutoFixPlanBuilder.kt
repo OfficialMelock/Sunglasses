@@ -3,6 +3,7 @@
 
 package com.officialmelock.sunglasses.health
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.security.SunglassesSettings
 
 enum class AutoFixStepType {
@@ -47,16 +48,28 @@ object AutoFixPlanBuilder {
                 type = AutoFixStepType.AUTO_HARDEN_SUNGLASSES,
                 severity = if (needsInAppHardening) CheckSeverity.WARNING else CheckSeverity.INFO,
                 title = if (needsInAppHardening) {
-                    "Sunglasses-Schutzfunktionen automatisch aktivieren"
+                    trNonCompose(
+                        "Sunglasses-Schutzfunktionen automatisch aktivieren",
+                        "Automatically enable Sunglasses security protections"
+                    )
                 } else {
-                    "Sofort-Härtung & Browser-Spuren bereinigen"
+                    trNonCompose(
+                        "Sofort-Härtung & Browser-Spuren bereinigen",
+                        "Instant hardening & browser trace cleanup"
+                    )
                 },
                 instruction = if (needsInAppHardening) {
-                    "Aktiviert vollautomatisch Werbeblocker, Auto-Lock im Hintergrund, automatisches Spuren-Löschen und leert alle temporären Browser-Daten."
+                    trNonCompose(
+                        "Aktiviert vollautomatisch Werbeblocker, Auto-Lock im Hintergrund, automatisches Spuren-Löschen und leert alle temporären Browser-Daten.",
+                        "Automatically enables the ad blocker, background auto-lock, automatic trace wiping, and clears all temporary browser data."
+                    )
                 } else {
-                    "Löscht sofort alle Cookies, Cache & Verläufe und prüft den lokalen Tor-Proxy-Zustand."
+                    trNonCompose(
+                        "Löscht sofort alle Cookies, Cache & Verläufe und prüft den lokalen Tor-Proxy-Zustand.",
+                        "Immediately wipes all cookies, cache & history and verifies local Tor proxy status."
+                    )
                 },
-                buttonLabel = "Automatisch ausführen",
+                buttonLabel = trNonCompose("Automatisch ausführen", "Run automatically"),
                 isAutomatic = true
             )
         )
@@ -65,14 +78,22 @@ object AutoFixPlanBuilder {
         report.suspiciousApps
             .sortedByDescending { it.riskScore }
             .forEach { app ->
+                val primaryReason = app.reasons.firstOrNull()
+                    ?: trNonCompose("Verdächtiges Profil", "Suspicious profile")
                 steps.add(
                     AutoFixStep(
                         id = "uninstall_${app.packageName}",
                         type = AutoFixStepType.UNINSTALL_SUSPICIOUS_APP,
                         severity = app.severity,
-                        title = "Verdächtige App entfernen: ${app.appName}",
-                        instruction = "Risiko ${app.riskScore} (${app.reasons.firstOrNull() ?: "Verdächtiges Profil"}). Tippe auf 'Direkt deinstallieren' und bestätige den Android-Dialog mit OK.",
-                        buttonLabel = "Direkt deinstallieren",
+                        title = trNonCompose(
+                            "Verdächtige App entfernen: ${app.appName}",
+                            "Remove suspicious app: ${app.appName}"
+                        ),
+                        instruction = trNonCompose(
+                            "Risiko ${app.riskScore} ($primaryReason). Tippe auf 'Direkt deinstallieren' und bestätige den Android-Dialog mit OK.",
+                            "Risk ${app.riskScore} ($primaryReason). Tap 'Uninstall directly' and confirm the Android dialog."
+                        ),
+                        buttonLabel = trNonCompose("Direkt deinstallieren", "Uninstall directly"),
                         remediationAction = RemediationAction.OPEN_APP_DETAILS,
                         targetPackage = app.packageName,
                         isAutomatic = false
@@ -90,24 +111,48 @@ object AutoFixPlanBuilder {
 
         actionableFindings.forEach { finding ->
             val instruction = when (finding.id) {
-                "adb_wifi" -> "Deaktiviere im geöffneten Menü sofort 'Kabelloses Debugging' und 'USB-Debugging', dann kehre per Zurück zu Sunglasses zurück."
-                "adb_usb" -> "Schalte im geöffneten Menü 'USB-Debugging' auf AUS (sobald du keine APK mehr per PC überträgst) und kehre zurück."
-                "user_ca_certs" -> "Öffne Verschlüsselung & Anmeldedaten → Nutzerzertifikate und entferne alle unbekannten Zertifikate."
-                "privileged_services" -> "Prüfe unter 'Installierte Apps' alle aktiven Bedienungshilfen und schalte unbekannte Dienste AUS."
-                "notification_listeners" -> "Prüfe alle Apps mit Benachrichtigungs-Zugriff und schalte unbekannte Apps AUS."
-                "sideloaded_keyboard" -> "Deaktiviere die unbekannte Sideload-Tastatur und aktiviere nur deine offizielle System-Tastatur."
-                "lock_missing" -> "Richte eine sichere Displaysperre (PIN, Passwort oder Biometrie) ein."
-                "play_protect_off" -> "Aktiviere Google Play Protect / App-Überprüfung wieder."
+                "adb_wifi" -> trNonCompose(
+                    "Deaktiviere im geöffneten Menü sofort 'Kabelloses Debugging' und 'USB-Debugging', dann kehre per Zurück zu Sunglasses zurück.",
+                    "Immediately disable 'Wireless debugging' and 'USB debugging' in the menu, then return to Sunglasses."
+                )
+                "adb_usb" -> trNonCompose(
+                    "Schalte im geöffneten Menü 'USB-Debugging' auf AUS (sobald du keine APK mehr per PC überträgst) und kehre zurück.",
+                    "Turn OFF 'USB debugging' in the menu (once you are done sideloading via PC) and return."
+                )
+                "user_ca_certs" -> trNonCompose(
+                    "Öffne Verschlüsselung & Anmeldedaten → Nutzerzertifikate und entferne alle unbekannten Zertifikate.",
+                    "Open Encryption & credentials → User credentials and remove any unknown certificates."
+                )
+                "privileged_services" -> trNonCompose(
+                    "Prüfe unter 'Installierte Apps' alle aktiven Bedienungshilfen und schalte unbekannte Dienste AUS.",
+                    "Check all active accessibility services under 'Installed apps' and turn OFF any unknown services."
+                )
+                "notification_listeners" -> trNonCompose(
+                    "Prüfe alle Apps mit Benachrichtigungs-Zugriff und schalte unbekannte Apps AUS.",
+                    "Review all apps with Notification Access and disable any unfamiliar apps."
+                )
+                "sideloaded_keyboard" -> trNonCompose(
+                    "Deaktiviere die unbekannte Sideload-Tastatur und aktiviere nur deine offizielle System-Tastatur.",
+                    "Disable the unknown sideloaded keyboard and keep only your official system keyboard enabled."
+                )
+                "lock_missing" -> trNonCompose(
+                    "Richte eine sichere Displaysperre (PIN, Passwort oder Biometrie) ein.",
+                    "Set up a secure screen lock (PIN, password, or biometrics)."
+                )
+                "play_protect_off" -> trNonCompose(
+                    "Aktiviere Google Play Protect / App-Überprüfung wieder.",
+                    "Re-enable Google Play Protect / app verification."
+                )
                 else -> finding.details
             }
             val btnLabel = when (finding.remediationAction) {
-                RemediationAction.OPEN_DEVELOPER_SETTINGS -> "Entwickleroptionen öffnen"
-                RemediationAction.OPEN_ACCESSIBILITY_SETTINGS -> "Bedienungshilfen öffnen"
-                RemediationAction.OPEN_NOTIFICATION_LISTENER_SETTINGS -> "Benachrichtigungen öffnen"
-                RemediationAction.OPEN_INPUT_METHOD_SETTINGS -> "Tastaturen öffnen"
-                RemediationAction.OPEN_SECURITY_SETTINGS -> "Sicherheit öffnen"
-                RemediationAction.OPEN_APP_DETAILS -> "App-Info öffnen"
-                RemediationAction.NONE -> "Prüfen"
+                RemediationAction.OPEN_DEVELOPER_SETTINGS -> trNonCompose("Entwickleroptionen öffnen", "Open Developer Options")
+                RemediationAction.OPEN_ACCESSIBILITY_SETTINGS -> trNonCompose("Bedienungshilfen öffnen", "Open Accessibility")
+                RemediationAction.OPEN_NOTIFICATION_LISTENER_SETTINGS -> trNonCompose("Benachrichtigungen öffnen", "Open Notification Access")
+                RemediationAction.OPEN_INPUT_METHOD_SETTINGS -> trNonCompose("Tastaturen öffnen", "Open Keyboards")
+                RemediationAction.OPEN_SECURITY_SETTINGS -> trNonCompose("Sicherheit öffnen", "Open Security")
+                RemediationAction.OPEN_APP_DETAILS -> trNonCompose("App-Info öffnen", "Open App Info")
+                RemediationAction.NONE -> trNonCompose("Prüfen", "Check")
             }
 
             steps.add(

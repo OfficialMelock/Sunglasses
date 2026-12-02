@@ -9,6 +9,7 @@ import com.officialmelock.sunglasses.browser.BrowserPrivacyWiper
 import com.officialmelock.sunglasses.browser.BrowserTabStore
 import com.officialmelock.sunglasses.data.BookmarkRepository
 import com.officialmelock.sunglasses.data.SecureNotesRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
 import com.officialmelock.sunglasses.security.AuthManager
 import com.officialmelock.sunglasses.security.IntruderAlertStore
 import com.officialmelock.sunglasses.security.SecurityPreferences
@@ -57,6 +58,7 @@ class SunglassesApplication : Application() {
         super.onCreate()
         authManager = AuthManager(this)
         securityPreferences = SecurityPreferences(this)
+        AppI18n.syncPreference(securityPreferences.settings.value.appLanguage)
         bookmarkRepository = BookmarkRepository(this)
         vaultRepository = VaultRepository(this)
         adBlockerEngine = AdBlockerEngine()

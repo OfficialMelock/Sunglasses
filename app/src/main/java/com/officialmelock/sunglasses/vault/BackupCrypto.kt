@@ -3,6 +3,7 @@
 
 package com.officialmelock.sunglasses.vault
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -177,16 +178,23 @@ object BackupCrypto {
             try {
                 input.readFully(magic)
             } catch (e: EOFException) {
-                throw SecurityException("Ungültige oder beschädigte Sunglasses-Backup-Datei.", e)
+                throw SecurityException(
+                    trNonCompose("Ungültige oder beschädigte Sunglasses-Backup-Datei.", "Invalid or corrupted Sunglasses backup file."),
+                    e
+                )
             }
             if (!magic.contentEquals(MAGIC)) {
-                throw SecurityException("Keine gültige Sunglasses-Backup-Datei (.sgbackup).")
+                throw SecurityException(
+                    trNonCompose("Keine gültige Sunglasses-Backup-Datei (.sgbackup).", "Not a valid Sunglasses backup file (.sgbackup).")
+                )
             }
             val salt = ByteArray(SALT_BYTES)
             input.readFully(salt)
             val iterations = input.readInt()
             if (iterations !in 10_000..2_000_000) {
-                throw SecurityException("Ungültige Backup-Header-Parameter.")
+                throw SecurityException(
+                    trNonCompose("Ungültige Backup-Header-Parameter.", "Invalid backup header parameters.")
+                )
             }
             input.readFully(baseNonce)
             keyBytes = deriveKey(password, salt, iterations)
@@ -220,18 +228,26 @@ object BackupCrypto {
                 plainLen = input.readInt()
                 isFinalByte = input.readUnsignedByte()
             } catch (e: EOFException) {
-                throw SecurityException("Backup-Datei ist unvollständig oder abgeschnitten.", e)
+                throw SecurityException(
+                    trNonCompose("Backup-Datei ist unvollständig oder abgeschnitten.", "Backup file is incomplete or truncated."),
+                    e
+                )
             }
 
             if (plainLen < 0 || plainLen > CHUNK_SIZE * 2 || (isFinalByte != 0 && isFinalByte != 1)) {
-                throw SecurityException("Beschädigter Backup-Chunk erkannt.")
+                throw SecurityException(
+                    trNonCompose("Beschädigter Backup-Chunk erkannt.", "Corrupted backup chunk detected.")
+                )
             }
             val isFinal = isFinalByte == 1
             val encrypted = ByteArray(plainLen + GCM_TAG_BYTES)
             try {
                 input.readFully(encrypted)
             } catch (e: EOFException) {
-                throw SecurityException("Backup-Datei ist abgeschnitten.", e)
+                throw SecurityException(
+                    trNonCompose("Backup-Datei ist abgeschnitten.", "Backup file is truncated."),
+                    e
+                )
             }
 
             currentPlain.fill(0)
@@ -242,7 +258,13 @@ object BackupCrypto {
                 cipher.updateAAD(buildAad(chunkIndex, isFinal))
                 cipher.doFinal(encrypted)
             } catch (e: AEADBadTagException) {
-                throw SecurityException("Falsches Backup-Passwort oder manipulierte Backup-Datei!", e)
+                throw SecurityException(
+                    trNonCompose(
+                        "Falsches Backup-Passwort oder manipulierte Backup-Datei!",
+                        "Incorrect backup password or tampered backup file!"
+                    ),
+                    e
+                )
             }
 
             currentOffset = 0

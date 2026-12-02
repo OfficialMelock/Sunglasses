@@ -66,6 +66,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.officialmelock.sunglasses.data.SecureNote
 import com.officialmelock.sunglasses.data.SecureNotesRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trFolder
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBackground
 import com.officialmelock.sunglasses.ui.theme.ObsidianBorder
@@ -145,19 +150,22 @@ fun SecureNotesScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück zu Modulen",
+                            contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                             tint = TextPrimary
                         )
                     }
                     Column {
                         Text(
-                            text = "Geheime Notizen",
+                            text = tr("Geheime Notizen", "Secret Notes"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${notes.size} Einträge · AES-256-GCM geschützt",
+                            text = tr(
+                                "${notes.size} Einträge · AES-256-GCM geschützt",
+                                "${notes.size} entries · AES-256-GCM protected"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = NotesIndigo
                         )
@@ -178,7 +186,7 @@ fun SecureNotesScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "Neue geheime Notiz",
+                            contentDescription = tr("Neue geheime Notiz", "New secret note"),
                             tint = NotesIndigo
                         )
                     }
@@ -193,7 +201,7 @@ fun SecureNotesScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.FlashOn,
-                            contentDescription = "Sofort-Wechsel",
+                            contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -207,7 +215,12 @@ fun SecureNotesScreen(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             singleLine = true,
-            placeholder = { Text("Notizen, PINs oder Phrasen durchsuchen...", color = TextMuted) },
+            placeholder = {
+                Text(
+                    tr("Notizen, PINs oder Phrasen durchsuchen...", "Search notes, PINs, or phrases..."),
+                    color = TextMuted
+                )
+            },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -235,7 +248,7 @@ fun SecureNotesScreen(
                 FilterChip(
                     selected = selectedCategory == cat,
                     onClick = { selectedCategory = cat },
-                    label = { Text(cat) },
+                    label = { Text(trFolder(cat)) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = NotesIndigo.copy(alpha = 0.22f),
                         selectedLabelColor = NotesIndigo,
@@ -267,13 +280,20 @@ fun SecureNotesScreen(
                         modifier = Modifier.size(60.dp)
                     )
                     Text(
-                        text = if (notes.isEmpty()) "Noch keine geheimen Notizen" else "Keine Treffer",
+                        text = if (notes.isEmpty()) {
+                            tr("Noch keine geheimen Notizen", "No secret notes yet")
+                        } else {
+                            tr("Keine Treffer", "No matches")
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Speichere PINs, Recovery-Phrasen, Ausweisdaten oder private Texte hardware-verschlüsselt mit AES-256-GCM.",
+                        text = tr(
+                            "Speichere PINs, Recovery-Phrasen, Ausweisdaten oder private Texte hardware-verschlüsselt mit AES-256-GCM.",
+                            "Store PINs, recovery phrases, ID numbers, or private notes hardware-encrypted with AES-256-GCM."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -287,7 +307,7 @@ fun SecureNotesScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text("Erste Notiz anlegen", fontWeight = FontWeight.Bold)
+                        Text(tr("Erste Notiz anlegen", "Create First Note"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -308,7 +328,12 @@ fun SecureNotesScreen(
                         onCopy = {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cb?.setPrimaryClip(ClipData.newPlainText(note.title, note.content))
-                            onShowMessage("Inhalt von '${note.title}' kopiert.")
+                            onShowMessage(
+                                trNonCompose(
+                                    "Inhalt von '${note.title}' kopiert.",
+                                    "Copied content of '${note.title}'."
+                                )
+                            )
                         },
                         onEdit = { editingNote = note },
                         onDelete = { deleteTarget = note }
@@ -326,7 +351,7 @@ fun SecureNotesScreen(
                 if (isDecoyMode) {
                     val temp = SecureNote(
                         id = UUID.randomUUID().toString(),
-                        title = title.ifBlank { "Notiz" },
+                        title = title.ifBlank { trNonCompose("Notiz", "Note") },
                         content = content,
                         category = category,
                         updatedAt = System.currentTimeMillis()
@@ -336,7 +361,7 @@ fun SecureNotesScreen(
                     notesRepository.addOrUpdate(null, title, content, category)
                 }
                 showCreateDialog = false
-                onShowMessage("Notiz verschlüsselt gespeichert.")
+                onShowMessage(trNonCompose("Notiz verschlüsselt gespeichert.", "Note encrypted & saved."))
             }
         )
     }
@@ -350,7 +375,7 @@ fun SecureNotesScreen(
                     decoyNotes = decoyNotes.map {
                         if (it.id == existing.id) {
                             it.copy(
-                                title = title.ifBlank { "Notiz" },
+                                title = title.ifBlank { trNonCompose("Notiz", "Note") },
                                 content = content,
                                 category = category,
                                 updatedAt = System.currentTimeMillis()
@@ -363,7 +388,7 @@ fun SecureNotesScreen(
                     notesRepository.addOrUpdate(existing.id, title, content, category)
                 }
                 editingNote = null
-                onShowMessage("Notiz aktualisiert.")
+                onShowMessage(trNonCompose("Notiz aktualisiert.", "Note updated."))
             }
         )
     }
@@ -372,10 +397,13 @@ fun SecureNotesScreen(
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
             containerColor = ObsidianSurface,
-            title = { Text("Notiz löschen?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(tr("Notiz löschen?", "Delete Note?"), color = TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "\"${target.title}\" wird unwiderruflich aus dem verschlüsselten Tresor gelöscht.",
+                    tr(
+                        "\"${target.title}\" wird unwiderruflich aus dem verschlüsselten Tresor gelöscht.",
+                        "\"${target.title}\" will be permanently deleted from the encrypted vault."
+                    ),
                     color = TextSecondary
                 )
             },
@@ -388,15 +416,15 @@ fun SecureNotesScreen(
                             notesRepository.delete(target.id)
                         }
                         deleteTarget = null
-                        onShowMessage("Notiz gelöscht.")
+                        onShowMessage(trNonCompose("Notiz gelöscht.", "Note deleted."))
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PanicCrimson)
                 ) {
-                    Text("Löschen", fontWeight = FontWeight.Bold)
+                    Text(tr("Löschen", "Delete"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("Abbrechen", color = TextSecondary) }
+                TextButton(onClick = { deleteTarget = null }) { Text(tr("Abbrechen", "Cancel"), color = TextSecondary) }
             }
         )
     }
@@ -411,8 +439,10 @@ private fun SecretNoteCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val dateLabel = remember(note.updatedAt) {
-        SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.GERMANY).format(Date(note.updatedAt))
+    val lang = LocalAppLang.current
+    val dateLabel = remember(note.updatedAt, lang) {
+        val pattern = if (lang == AppI18n.LANG_DE) "dd.MM.yyyy · HH:mm" else "yyyy-MM-dd · HH:mm"
+        SimpleDateFormat(pattern, AppI18n.activeLocale(lang)).format(Date(note.updatedAt))
     }
 
     Column(
@@ -436,7 +466,7 @@ private fun SecretNoteCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = note.category,
+                        text = trFolder(note.category),
                         style = MaterialTheme.typography.labelSmall,
                         color = NotesIndigo,
                         fontWeight = FontWeight.Bold,
@@ -465,7 +495,7 @@ private fun SecretNoteCard(
             IconButton(onClick = onToggleReveal, modifier = Modifier.size(32.dp)) {
                 Icon(
                     imageVector = if (isRevealed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = if (isRevealed) "Verbergen" else "Anzeigen",
+                    contentDescription = if (isRevealed) tr("Verbergen", "Hide") else tr("Anzeigen", "Show"),
                     tint = if (isRevealed) CyberCyan else TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -482,9 +512,9 @@ private fun SecretNoteCard(
         ) {
             Text(
                 text = if (isRevealed) {
-                    note.content.ifBlank { "(Leer)" }
+                    note.content.ifBlank { tr("(Leer)", "(Empty)") }
                 } else {
-                    "••••••••••••  (Tippen zum Anzeigen)"
+                    tr("••••••••••••  (Tippen zum Anzeigen)", "••••••••••••  (Tap to reveal)")
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (isRevealed) TextPrimary else TextMuted
@@ -499,15 +529,15 @@ private fun SecretNoteCard(
             TextButton(onClick = onCopy) {
                 Icon(Icons.Default.ContentCopy, contentDescription = null, tint = ShieldEmerald, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Kopieren", color = ShieldEmerald)
+                Text(tr("Kopieren", "Copy"), color = ShieldEmerald)
             }
             TextButton(onClick = onEdit) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Bearbeiten", color = CyberCyan)
+                Text(tr("Bearbeiten", "Edit"), color = CyberCyan)
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = "Löschen", tint = PanicCrimson, modifier = Modifier.size(19.dp))
+                Icon(Icons.Default.DeleteOutline, contentDescription = tr("Löschen", "Delete"), tint = PanicCrimson, modifier = Modifier.size(19.dp))
             }
         }
     }
@@ -528,7 +558,11 @@ private fun NoteEditorDialog(
         containerColor = ObsidianSurface,
         title = {
             Text(
-                text = if (initial == null) "Neue geheime Notiz" else "Notiz bearbeiten",
+                text = if (initial == null) {
+                    tr("Neue geheime Notiz", "New Secret Note")
+                } else {
+                    tr("Notiz bearbeiten", "Edit Note")
+                },
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -539,7 +573,7 @@ private fun NoteEditorDialog(
                     value = title,
                     onValueChange = { title = it },
                     singleLine = true,
-                    label = { Text("Titel (z. B. Bank-PIN, Seed-Phrase)") },
+                    label = { Text(tr("Titel (z. B. Bank-PIN, Seed-Phrase)", "Title (e.g. Bank PIN, Seed Phrase)")) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -550,7 +584,7 @@ private fun NoteEditorDialog(
                         FilterChip(
                             selected = category == cat,
                             onClick = { category = cat },
-                            label = { Text(cat) }
+                            label = { Text(trFolder(cat)) }
                         )
                     }
                 }
@@ -559,7 +593,7 @@ private fun NoteEditorDialog(
                     onValueChange = { content = it },
                     minLines = 4,
                     maxLines = 8,
-                    label = { Text("Geheimer Inhalt") },
+                    label = { Text(tr("Geheimer Inhalt", "Secret Content")) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -577,11 +611,11 @@ private fun NoteEditorDialog(
                     contentColor = Color(0xFF0A0D1E)
                 )
             ) {
-                Text("Verschlüsselt speichern", fontWeight = FontWeight.Bold)
+                Text(tr("Verschlüsselt speichern", "Save Encrypted"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(tr("Abbrechen", "Cancel"), color = TextSecondary) }
         }
     )
 }

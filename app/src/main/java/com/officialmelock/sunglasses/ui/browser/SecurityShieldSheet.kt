@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.officialmelock.sunglasses.i18n.tr
 import com.officialmelock.sunglasses.security.SunglassesSettings
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBorder
@@ -92,13 +93,13 @@ fun SecurityShieldSheet(
                     )
                     Column {
                         Text(
-                            text = "Sunglasses Schutzschild",
+                            text = tr("Sunglasses Schutzschild", "Sunglasses Security Shield"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = currentHost.ifBlank { "Anonyme Sitzung aktiv" },
+                            text = currentHost.ifBlank { tr("Anonyme Sitzung aktiv", "Private session active") },
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan
                         )
@@ -119,7 +120,7 @@ fun SecurityShieldSheet(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Blockiert",
+                        text = tr("Blockiert", "Blocked"),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
@@ -137,18 +138,27 @@ fun SecurityShieldSheet(
             ) {
                 AlwaysOnRow(
                     icon = Icons.Default.Block,
-                    title = "Download- & Backdoor-Sperre aktiv",
-                    subtitle = "Alle Downloads (APK, EXE, ZIP, PDF) & Intent-Umleitungen blockiert"
+                    title = tr("Download- & Backdoor-Sperre aktiv", "Download & Backdoor Block Active"),
+                    subtitle = tr(
+                        "Alle Downloads (APK, EXE, ZIP, PDF) & Intent-Umleitungen blockiert",
+                        "All downloads (APK, EXE, ZIP, PDF) & intent redirects blocked"
+                    )
                 )
                 AlwaysOnRow(
                     icon = Icons.Default.Lock,
                     title = "HTTPS-Only & Safe Browsing",
-                    subtitle = "Kein Klartext-HTTP, ungültige SSL-Zertifikate werden abgebrochen"
+                    subtitle = tr(
+                        "Kein Klartext-HTTP, ungültige SSL-Zertifikate werden abgebrochen",
+                        "No plaintext HTTP; invalid SSL certificates are terminated"
+                    )
                 )
                 AlwaysOnRow(
                     icon = Icons.Default.Security,
                     title = "Zero-Access Sandbox",
-                    subtitle = "Kein Datei-, Kamera-, Mikrofon- oder Standortzugriff für Websites"
+                    subtitle = tr(
+                        "Kein Datei-, Kamera-, Mikrofon- oder Standortzugriff für Websites",
+                        "No file, camera, microphone, or location access for websites"
+                    )
                 )
             }
 
@@ -157,24 +167,33 @@ fun SecurityShieldSheet(
             // Interactive Toggles
             ShieldToggleRow(
                 icon = Icons.Default.Shield,
-                title = "Werbeblocker & Tracker-Schutz",
-                subtitle = "$blocklistDomainCount+ Domains + Popup- & Kosmetik-Filter",
+                title = tr("Werbeblocker & Tracker-Schutz", "Ad Blocker & Tracker Protection"),
+                subtitle = tr(
+                    "$blocklistDomainCount+ Domains + Popup- & Kosmetik-Filter",
+                    "$blocklistDomainCount+ domains + popup & cosmetic filter"
+                ),
                 checked = settings.adBlockEnabled,
                 onCheckedChange = onToggleAdBlock
             )
 
             ShieldToggleRow(
                 icon = Icons.Default.Code,
-                title = "JavaScript zulassen",
-                subtitle = "Erforderlich für Online-Videos; für Maximalschutz deaktivierbar",
+                title = tr("JavaScript zulassen", "Allow JavaScript"),
+                subtitle = tr(
+                    "Erforderlich für Online-Videos; für Maximalschutz deaktivierbar",
+                    "Required for online video; disable for maximum hardening"
+                ),
                 checked = settings.javaScriptEnabled,
                 onCheckedChange = onToggleJavaScript
             )
 
             ShieldToggleRow(
                 icon = Icons.Default.Cookie,
-                title = "Alle Cookies strikt blockieren",
-                subtitle = "Drittanbieter-Cookies sind immer aus; Sitzungs-Cookies werden beim Verlassen gelöscht",
+                title = tr("Alle Cookies strikt blockieren", "Strictly Block All Cookies"),
+                subtitle = tr(
+                    "Drittanbieter-Cookies sind immer aus; Sitzungs-Cookies werden beim Verlassen gelöscht",
+                    "Third-party cookies are always off; session cookies are wiped on exit"
+                ),
                 checked = settings.blockAllCookies,
                 onCheckedChange = onToggleBlockAllCookies
             )
@@ -202,7 +221,7 @@ fun SecurityShieldSheet(
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = "Alle Browser-Spuren sofort löschen",
+                    text = tr("Alle Browser-Spuren sofort löschen", "Wipe All Browser Traces Now"),
                     fontWeight = FontWeight.Bold
                 )
             }

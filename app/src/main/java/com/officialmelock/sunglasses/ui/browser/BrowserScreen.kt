@@ -111,6 +111,9 @@ import com.officialmelock.sunglasses.browser.LongPressWebTarget
 import com.officialmelock.sunglasses.browser.SavedBrowserTab
 import com.officialmelock.sunglasses.browser.UrlSecurityPolicy
 import com.officialmelock.sunglasses.data.BookmarkRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.network.TorVpnAssistant
 import com.officialmelock.sunglasses.security.SecurityPreferences
 import com.officialmelock.sunglasses.ui.bookmarks.BookmarkEditorDialog
@@ -205,7 +208,7 @@ fun BrowserScreen(
                 val first = BrowserTabState(
                     id = UUID.randomUUID().toString(),
                     url = settings.searchEngine.homeUrl,
-                    title = "Startseite"
+                    title = trNonCompose("Startseite", "Home")
                 )
                 listOf(first) to first.id
             }
@@ -213,7 +216,7 @@ fun BrowserScreen(
             val first = BrowserTabState(
                 id = UUID.randomUUID().toString(),
                 url = settings.searchEngine.homeUrl,
-                title = "Startseite"
+                title = trNonCompose("Startseite", "Home")
             )
             listOf(first) to first.id
         }
@@ -334,7 +337,10 @@ fun BrowserScreen(
                 override fun onSpamRedirectBlocked(blockedUrl: String, host: String) {
                     if (activeTabIdRef.value == tabId) {
                         blockedRedirectUrl = blockedUrl
-                        securityBanner = "Automatische Spam-Weiterleitung zu $host blockiert!"
+                        securityBanner = trNonCompose(
+                            "Automatische Spam-Weiterleitung zu $host blockiert!",
+                            "Blocked automatic spam redirect to $host!"
+                        )
                     }
                 }
 
@@ -426,7 +432,12 @@ fun BrowserScreen(
             } else {
                 TorVpnAssistant.applyBrowserTorProxy(false)
                 securityPreferences.update { it.copy(browserTorProxyEnabled = false) }
-                onShowMessage("Orbot-Tor-Proxy nicht mehr aktiv – Browser-Proxy wurde automatisch zurückgesetzt.")
+                onShowMessage(
+                    trNonCompose(
+                        "Orbot-Tor-Proxy nicht mehr aktiv – Browser-Proxy wurde automatisch zurückgesetzt.",
+                        "Orbot Tor proxy is no longer active — browser proxy was automatically reset."
+                    )
+                )
             }
         } else {
             TorVpnAssistant.applyBrowserTorProxy(false)
@@ -439,7 +450,12 @@ fun BrowserScreen(
         initialTitle: String? = null
     ) {
         if (tabs.size >= BrowserTabStore.MAX_PERSISTED_TABS) {
-            onShowMessage("Tab-Limit (${BrowserTabStore.MAX_PERSISTED_TABS} Tabs) erreicht – bitte schließe zuerst ältere Tabs.")
+            onShowMessage(
+                trNonCompose(
+                    "Tab-Limit (${BrowserTabStore.MAX_PERSISTED_TABS} Tabs) erreicht – bitte schließe zuerst ältere Tabs.",
+                    "Tab limit (${BrowserTabStore.MAX_PERSISTED_TABS} tabs) reached — please close older tabs first."
+                )
+            )
             return
         }
         val blocker = if (settings.adBlockEnabled) adBlocker else null
@@ -455,7 +471,7 @@ fun BrowserScreen(
             id = UUID.randomUUID().toString(),
             url = safeUrl,
             title = initialTitle?.ifBlank { null }
-                ?: UrlSecurityPolicy.extractDisplayHost(safeUrl).ifBlank { "Neuer Tab" }
+                ?: UrlSecurityPolicy.extractDisplayHost(safeUrl).ifBlank { trNonCompose("Neuer Tab", "New Tab") }
         )
         val updatedTabs = tabs + newTab
         tabs = updatedTabs
@@ -463,7 +479,12 @@ fun BrowserScreen(
             activeTabId = newTab.id
             addressBarText = safeUrl
         } else {
-            onShowMessage("In neuem Hintergrund-Tab geöffnet (${updatedTabs.size} Tabs).")
+            onShowMessage(
+                trNonCompose(
+                    "In neuem Hintergrund-Tab geöffnet (${updatedTabs.size} Tabs).",
+                    "Opened in new background tab (${updatedTabs.size} tabs)."
+                )
+            )
         }
     }
 
@@ -478,7 +499,7 @@ fun BrowserScreen(
             val fresh = BrowserTabState(
                 id = UUID.randomUUID().toString(),
                 url = settings.searchEngine.homeUrl,
-                title = "Startseite"
+                title = trNonCompose("Startseite", "Home")
             )
             tabs = listOf(fresh)
             activeTabId = fresh.id
@@ -678,12 +699,17 @@ fun BrowserScreen(
         val fresh = BrowserTabState(
             id = UUID.randomUUID().toString(),
             url = home,
-            title = "Startseite"
+            title = trNonCompose("Startseite", "Home")
         )
         tabs = listOf(fresh)
         activeTabId = fresh.id
         addressBarText = home
-        onShowMessage("Alle Tabs, Cookies & Cache gelöscht – neue anonyme Sitzung gestartet.")
+        onShowMessage(
+            trNonCompose(
+                "Alle Tabs, Cookies & Cache gelöscht – neue anonyme Sitzung gestartet.",
+                "All tabs, cookies & cache wiped — started a fresh private session."
+            )
+        )
     }
 
     val totalDetectedMedia = activeTab.detectedVideos.size + activeTab.detectedImages.size
@@ -731,7 +757,7 @@ fun BrowserScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Shield,
-                                contentDescription = "Schutzschild öffnen",
+                                contentDescription = tr("Schutzschild öffnen", "Open Security Shield"),
                                 tint = if (settings.adBlockEnabled) ShieldEmerald else AmberWarning,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -764,7 +790,7 @@ fun BrowserScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
-                                contentDescription = "HTTPS aktiv",
+                                contentDescription = tr("HTTPS aktiv", "HTTPS active"),
                                 tint = if (activeTab.url.startsWith("https://")) ShieldEmerald else AmberWarning,
                                 modifier = Modifier.size(15.dp)
                             )
@@ -797,7 +823,7 @@ fun BrowserScreen(
                                     Box(contentAlignment = Alignment.CenterStart) {
                                         if (addressBarText.isEmpty()) {
                                             Text(
-                                                text = "Anonym suchen oder HTTPS-Link...",
+                                                text = tr("Anonym suchen oder HTTPS-Link...", "Search privately or enter HTTPS URL..."),
                                                 color = TextMuted,
                                                 fontSize = 13.sp,
                                                 maxLines = 1,
@@ -811,7 +837,7 @@ fun BrowserScreen(
                             if (addressBarFocused && addressBarText.isNotEmpty()) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Eingabe leeren",
+                                    contentDescription = tr("Eingabe leeren", "Clear input"),
                                     tint = TextSecondary,
                                     modifier = Modifier
                                         .size(18.dp)
@@ -841,7 +867,7 @@ fun BrowserScreen(
                                 } else {
                                     Icons.Default.BookmarkBorder
                                 },
-                                contentDescription = "Link speichern",
+                                contentDescription = tr("Link speichern", "Save link"),
                                 tint = if (isCurrentBookmarked) CyberCyan else TextSecondary,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -858,7 +884,7 @@ fun BrowserScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FlashOn,
-                                contentDescription = "Sofort-Wechsel (App verstecken)",
+                                contentDescription = tr("Sofort-Wechsel (App verstecken)", "Instant Quick-Switch (Hide App)"),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -911,7 +937,7 @@ fun BrowserScreen(
                     )
                     if (blockedRedirectUrl != null) {
                         Text(
-                            text = "Öffnen",
+                            text = tr("Öffnen", "Open"),
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan,
                             fontWeight = FontWeight.Bold,
@@ -929,7 +955,7 @@ fun BrowserScreen(
                     }
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Schließen",
+                        contentDescription = tr("Schließen", "Close"),
                         tint = TextSecondary,
                         modifier = Modifier
                             .size(18.dp)
@@ -979,7 +1005,7 @@ fun BrowserScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück",
+                            contentDescription = tr("Zurück", "Back"),
                             tint = if (activeTab.canGoBack) TextPrimary else TextMuted
                         )
                     }
@@ -990,7 +1016,7 @@ fun BrowserScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Vorwärts",
+                            contentDescription = tr("Vorwärts", "Forward"),
                             tint = if (activeTab.canGoForward) TextPrimary else TextMuted
                         )
                     }
@@ -1002,7 +1028,7 @@ fun BrowserScreen(
                     ) {
                         Icon(
                             imageVector = if (activeTab.isLoading) Icons.Default.Close else Icons.Default.Refresh,
-                            contentDescription = if (activeTab.isLoading) "Stoppen" else "Neu laden",
+                            contentDescription = if (activeTab.isLoading) tr("Stoppen", "Stop") else tr("Neu laden", "Reload"),
                             tint = TextPrimary
                         )
                     }
@@ -1015,7 +1041,7 @@ fun BrowserScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Home,
-                            contentDescription = "Startseite",
+                            contentDescription = tr("Startseite", "Home"),
                             tint = TextPrimary
                         )
                     }
@@ -1062,7 +1088,7 @@ fun BrowserScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DownloadForOffline,
-                                contentDescription = "Videos & Bilder in Vault speichern",
+                                contentDescription = tr("Videos & Bilder in Vault speichern", "Save videos & images to Vault"),
                                 tint = if (totalDetectedMedia > 0) CyberCyan else TextSecondary,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -1081,7 +1107,7 @@ fun BrowserScreen(
                     IconButton(onClick = { wipeAndResetAllTabs() }) {
                         Icon(
                             imageVector = Icons.Default.CleaningServices,
-                            contentDescription = "Alle Spuren & Tabs sofort löschen",
+                            contentDescription = tr("Alle Spuren & Tabs sofort löschen", "Wipe all traces & tabs now"),
                             tint = CyberCyan
                         )
                     }
@@ -1163,13 +1189,19 @@ fun BrowserScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Anonyme Tabs (${tabs.size} / ${BrowserTabStore.MAX_PERSISTED_TABS})",
+                            text = tr(
+                                "Anonyme Tabs (${tabs.size} / ${BrowserTabStore.MAX_PERSISTED_TABS})",
+                                "Private Tabs (${tabs.size} / ${BrowserTabStore.MAX_PERSISTED_TABS})"
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Inaktive Tabs schlafen komplett (0 % Last) & laden erst beim Aufruf",
+                            text = tr(
+                                "Inaktive Tabs schlafen komplett (0 % Last) & laden erst beim Aufruf",
+                                "Inactive tabs sleep completely (0% load) & only load when opened"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = ShieldEmerald
                         )
@@ -1194,7 +1226,7 @@ fun BrowserScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Neuer Tab", fontWeight = FontWeight.Bold)
+                        Text(tr("Neuer Tab", "New Tab"), fontWeight = FontWeight.Bold)
                     }
 
                     if (tabs.size > 1) {
@@ -1212,7 +1244,7 @@ fun BrowserScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Alle schließen", color = PanicCrimson)
+                            Text(tr("Alle schließen", "Close All"), color = PanicCrimson)
                         }
                     }
                 }
@@ -1234,7 +1266,12 @@ fun BrowserScreen(
                         value = tabSearchQuery,
                         onValueChange = { tabSearchQuery = it },
                         singleLine = true,
-                        placeholder = { Text("In ${tabs.size} Tabs suchen...", color = TextMuted) },
+                        placeholder = {
+                            Text(
+                                tr("In ${tabs.size} Tabs suchen...", "Search ${tabs.size} tabs..."),
+                                color = TextMuted
+                            )
+                        },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -1315,9 +1352,15 @@ fun BrowserScreen(
                                 )
                                 Text(
                                     text = if (isSelected) {
-                                        "Aktiv · ${UrlSecurityPolicy.extractDisplayHost(tab.url)}"
+                                        tr(
+                                            "Aktiv · ${UrlSecurityPolicy.extractDisplayHost(tab.url)}",
+                                            "Active · ${UrlSecurityPolicy.extractDisplayHost(tab.url)}"
+                                        )
                                     } else {
-                                        "Ruhezustand · ${UrlSecurityPolicy.extractDisplayHost(tab.url)}"
+                                        tr(
+                                            "Ruhezustand · ${UrlSecurityPolicy.extractDisplayHost(tab.url)}",
+                                            "Sleeping · ${UrlSecurityPolicy.extractDisplayHost(tab.url)}"
+                                        )
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (isSelected) CyberCyan else TextMuted,
@@ -1331,7 +1374,7 @@ fun BrowserScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Tab schließen",
+                                    contentDescription = tr("Tab schließen", "Close tab"),
                                     tint = TextSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -1360,7 +1403,7 @@ fun BrowserScreen(
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 clipboard?.setPrimaryClip(ClipData.newPlainText("Sunglasses Link", url))
                 longPressTarget = null
-                onShowMessage("Link in Zwischenablage kopiert.")
+                onShowMessage(trNonCompose("Link in Zwischenablage kopiert.", "Link copied to clipboard."))
             },
             onSaveBookmark = { url, title ->
                 val cleanUrl = if (url.startsWith("http://", true)) {
@@ -1381,7 +1424,12 @@ fun BrowserScreen(
             onSaveImageToVault = { imageUrl, title ->
                 longPressTarget = null
                 if (isDecoyMode) {
-                    onShowMessage("Vault-Speicher steht in dieser Sitzung nicht zur Verfügung.")
+                    onShowMessage(
+                        trNonCompose(
+                            "Vault-Speicher steht in dieser Sitzung nicht zur Verfügung.",
+                            "Vault storage is not available in this session."
+                        )
+                    )
                 } else {
                     val httpsUrl = if (imageUrl.startsWith("http://", true)) {
                         "https://" + imageUrl.substring(7)
@@ -1390,9 +1438,19 @@ fun BrowserScreen(
                     }
                     val detected = VaultVideoDetector.inspectImageUrl(httpsUrl, altText = title.orEmpty())
                     if (detected == null) {
-                        onShowMessage("Bild-URL kann nicht direkt gespeichert werden.")
+                        onShowMessage(
+                            trNonCompose(
+                                "Bild-URL kann nicht direkt gespeichert werden.",
+                                "Image URL cannot be saved directly."
+                            )
+                        )
                     } else {
-                        onShowMessage("Speichere Bild EXIF-frei in den Vault...")
+                        onShowMessage(
+                            trNonCompose(
+                                "Speichere Bild EXIF-frei in den Vault...",
+                                "Saving EXIF-free image to Vault..."
+                            )
+                        )
                         scope.launch {
                             val downloader = VaultMediaDownloader(vaultRepository)
                             val name = VaultVideoDetector.buildSafeImageFileName(
@@ -1407,9 +1465,19 @@ fun BrowserScreen(
                                 )
                             }
                             result.onSuccess { item ->
-                                onShowMessage("Im Vault gespeichert (EXIF-frei): ${item.displayName}")
+                                onShowMessage(
+                                    trNonCompose(
+                                        "Im Vault gespeichert (EXIF-frei): ${item.displayName}",
+                                        "Saved to Vault (EXIF-free): ${item.displayName}"
+                                    )
+                                )
                             }.onFailure { err ->
-                                onShowMessage(err.message ?: "Bild konnte nicht gespeichert werden.")
+                                onShowMessage(
+                                    err.message ?: trNonCompose(
+                                        "Bild konnte nicht gespeichert werden.",
+                                        "Failed to save image."
+                                    )
+                                )
                             }
                         }
                     }
@@ -1441,7 +1509,11 @@ fun BrowserScreen(
 
     pendingBookmarkPopup?.let { draft ->
         BookmarkEditorDialog(
-            dialogTitle = if (draft.isExisting) "Gespeicherten Link anpassen" else "Link in Kategorie speichern",
+            dialogTitle = if (draft.isExisting) {
+                tr("Gespeicherten Link anpassen", "Edit Saved Link")
+            } else {
+                tr("Link in Kategorie speichern", "Save Link to Category")
+            },
             initialTitle = draft.title,
             initialUrl = draft.url,
             initialCategory = draft.initialCategory,
@@ -1451,28 +1523,41 @@ fun BrowserScreen(
             onRemove = {
                 if (isDecoyMode) {
                     decoyBookmarkedUrls = decoyBookmarkedUrls - draft.url
-                    onShowMessage("Link entfernt.")
+                    onShowMessage(trNonCompose("Link entfernt.", "Link removed."))
                 } else {
                     bookmarkRepository.removeByUrl(draft.url)
-                    onShowMessage("Link aus gespeicherten Links entfernt.")
+                    onShowMessage(
+                        trNonCompose(
+                            "Link aus gespeicherten Links entfernt.",
+                            "Link removed from saved links."
+                        )
+                    )
                 }
                 pendingBookmarkPopup = null
             },
             onDismiss = { pendingBookmarkPopup = null },
             onSave = { finalTitle, finalUrl, category ->
+                val catLabel = AppI18n.displayFolder(category)
                 if (isDecoyMode) {
                     decoyBookmarkedUrls = decoyBookmarkedUrls + finalUrl
                     if (category !in decoyCategories) {
                         decoyCategories = decoyCategories + category
                     }
-                    onShowMessage("Link in '$category' gespeichert.")
+                    onShowMessage(
+                        trNonCompose("Link in '$catLabel' gespeichert.", "Link saved to '$catLabel'.")
+                    )
                 } else {
                     bookmarkRepository.addOrUpdate(
                         title = finalTitle.ifBlank { UrlSecurityPolicy.extractDisplayHost(finalUrl) },
                         url = finalUrl,
                         folder = category
                     )
-                    onShowMessage("Link verschlüsselt in '$category' gespeichert.")
+                    onShowMessage(
+                        trNonCompose(
+                            "Link verschlüsselt in '$catLabel' gespeichert.",
+                            "Link encrypted & saved to '$catLabel'."
+                        )
+                    )
                 }
                 pendingBookmarkPopup = null
             }
@@ -1541,7 +1626,7 @@ private fun LongPressActionSheet(
                 if (previewBitmap != null) {
                     Image(
                         bitmap = previewBitmap!!.asImageBitmap(),
-                        contentDescription = "Vorschau",
+                        contentDescription = tr("Vorschau", "Preview"),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(width = 76.dp, height = 54.dp)
@@ -1597,7 +1682,7 @@ private fun LongPressActionSheet(
                 ) {
                     Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("In neuem Tab öffnen", fontWeight = FontWeight.Bold)
+                    Text(tr("In neuem Tab öffnen", "Open in New Tab"), fontWeight = FontWeight.Bold)
                 }
 
                 // Secondary Action: Open in background tab (stay on current list!)
@@ -1613,7 +1698,7 @@ private fun LongPressActionSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Im Hintergrund-Tab öffnen", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Im Hintergrund-Tab öffnen", "Open in Background Tab"), color = TextPrimary, fontWeight = FontWeight.SemiBold)
                 }
 
                 Row(
@@ -1632,7 +1717,7 @@ private fun LongPressActionSheet(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Link kopieren", color = TextPrimary)
+                        Text(tr("Link kopieren", "Copy Link"), color = TextPrimary)
                     }
 
                     OutlinedButton(
@@ -1647,7 +1732,7 @@ private fun LongPressActionSheet(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Speichern", color = TextPrimary)
+                        Text(tr("Speichern", "Save"), color = TextPrimary)
                     }
                 }
             }
@@ -1664,7 +1749,7 @@ private fun LongPressActionSheet(
                 ) {
                     Icon(Icons.Default.EnhancedEncryption, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Video direkt in Vault speichern", fontWeight = FontWeight.Bold)
+                    Text(tr("Video direkt in Vault speichern", "Save Video Directly to Vault"), fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -1681,7 +1766,11 @@ private fun LongPressActionSheet(
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Vorschaubild EXIF-frei in Vault speichern", color = ShieldEmerald, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        tr("Vorschaubild EXIF-frei in Vault speichern", "Save Preview Image EXIF-Free to Vault"),
+                        color = ShieldEmerald,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

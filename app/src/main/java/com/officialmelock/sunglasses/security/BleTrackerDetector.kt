@@ -11,6 +11,8 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Build
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,20 +21,30 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-enum class TrackerBrand(val displayName: String, val referenceRssiAt1m: Double) {
-    APPLE_AIRTAG("Apple AirTag", -59.0),
-    APPLE_FINDMY("Find-My-Tracker (Drittanbieter)", -59.0),
-    SAMSUNG_SMARTTAG("Samsung SmartTag", -58.0),
-    TILE("Tile Tracker", -60.0),
-    GOOGLE_FINDMY("Google Find My Device Tracker", -59.0),
-    OTHER_TRACKER("Bluetooth-Ortungs-Tracker", -60.0)
+enum class TrackerBrand(
+    private val displayNameDe: String,
+    private val displayNameEn: String,
+    val referenceRssiAt1m: Double
+) {
+    APPLE_AIRTAG("Apple AirTag", "Apple AirTag", -59.0),
+    APPLE_FINDMY("Find-My-Tracker (Drittanbieter)", "Find My Tracker (Third-Party)", -59.0),
+    SAMSUNG_SMARTTAG("Samsung SmartTag", "Samsung SmartTag", -58.0),
+    TILE("Tile Tracker", "Tile Tracker", -60.0),
+    GOOGLE_FINDMY("Google Find My Device Tracker", "Google Find My Device Tracker", -59.0),
+    OTHER_TRACKER("Bluetooth-Ortungs-Tracker", "Bluetooth Location Tracker", -60.0);
+
+    val displayName: String
+        get() = trNonCompose(displayNameDe, displayNameEn)
 }
 
-enum class SignalTrend(val label: String) {
-    APPROACHING("↑ Näher"),
-    MOVING_AWAY("↓ Weiter weg"),
-    STEADY("→ Stabil"),
-    SIGNAL_LOST("✕ Signal weg")
+enum class SignalTrend(private val labelDe: String, private val labelEn: String) {
+    APPROACHING("↑ Näher", "↑ Closer"),
+    MOVING_AWAY("↓ Weiter weg", "↓ Farther"),
+    STEADY("→ Stabil", "→ Steady"),
+    SIGNAL_LOST("✕ Signal weg", "✕ Signal lost");
+
+    val label: String
+        get() = trNonCompose(labelDe, labelEn)
 }
 
 data class TrackerClassification(
@@ -205,12 +217,18 @@ object BleTrackerClassifier {
                         deviceTypeBits == 0x01 || nameLower.contains("airtag") -> TrackerClassification(
                             brand = TrackerBrand.APPLE_AIRTAG,
                             isSeparatedFromOwner = true,
-                            detailNote = "Apple AirTag im getrennten Ortungsmodus (nicht beim Besitzer-iPhone!)"
+                            detailNote = trNonCompose(
+                                "Apple AirTag im getrennten Ortungsmodus (nicht beim Besitzer-iPhone!)",
+                                "Apple AirTag in separated tracking mode (away from owner's iPhone!)"
+                            )
                         )
                         deviceTypeBits == 0x02 -> TrackerClassification(
                             brand = TrackerBrand.APPLE_FINDMY,
                             isSeparatedFromOwner = true,
-                            detailNote = "Fremder Apple-Find-My-Tracker (z. B. Chipolo / Pebblebee / Eufy) – getrennt vom Besitzer!"
+                            detailNote = trNonCompose(
+                                "Fremder Apple-Find-My-Tracker (z. B. Chipolo / Pebblebee / Eufy) – getrennt vom Besitzer!",
+                                "Third-party Apple Find My tracker (e.g., Chipolo / Pebblebee / Eufy) – separated from owner!"
+                            )
                         )
                         // 0x00 = iPhone / iPad / MacBook / Watch; 0x03 = AirPods / Beats -> NOT a tracker!
                         else -> null
@@ -219,7 +237,10 @@ object BleTrackerClassifier {
                     return TrackerClassification(
                         brand = TrackerBrand.APPLE_AIRTAG,
                         isSeparatedFromOwner = false,
-                        detailNote = "Apple AirTag im Nahbereich seines Besitzer-Geräts erkannt"
+                        detailNote = trNonCompose(
+                            "Apple AirTag im Nahbereich seines Besitzer-Geräts erkannt",
+                            "Apple AirTag detected near its owner's device"
+                        )
                     )
                 }
             }
@@ -232,7 +253,10 @@ object BleTrackerClassifier {
             return TrackerClassification(
                 brand = TrackerBrand.SAMSUNG_SMARTTAG,
                 isSeparatedFromOwner = "FD5A" in uuidsUpper,
-                detailNote = "Samsung SmartTag / SmartTag2 BLE-Signal erkannt"
+                detailNote = trNonCompose(
+                    "Samsung SmartTag / SmartTag2 BLE-Signal erkannt",
+                    "Samsung SmartTag / SmartTag2 BLE beacon detected"
+                )
             )
         }
         if ("FD5A" in uuidsUpper && !isKnownSamsungConsumerDevice) {
@@ -253,9 +277,15 @@ object BleTrackerClassifier {
                     brand = TrackerBrand.SAMSUNG_SMARTTAG,
                     isSeparatedFromOwner = isOfflineSeparated,
                     detailNote = if (isOfflineSeparated) {
-                        "Samsung SmartThings Offline-Ortung (0xFD5A · Status 0x${stateNibble.toString(16).uppercase(Locale.ROOT)}) – SmartTag getrennt vom Besitzer!"
+                        trNonCompose(
+                            "Samsung SmartThings Offline-Ortung (0xFD5A · Status 0x${stateNibble.toString(16).uppercase(Locale.ROOT)}) – SmartTag getrennt vom Besitzer!",
+                            "Samsung SmartThings offline finding (0xFD5A · status 0x${stateNibble.toString(16).uppercase(Locale.ROOT)}) – SmartTag separated from owner!"
+                        )
                     } else {
-                        "Samsung SmartThings Find Beacon (0xFD5A · Besitzer in Nähe)"
+                        trNonCompose(
+                            "Samsung SmartThings Find Beacon (0xFD5A · Besitzer in Nähe)",
+                            "Samsung SmartThings Find beacon (0xFD5A · owner nearby)"
+                        )
                     }
                 )
             }
@@ -266,7 +296,10 @@ object BleTrackerClassifier {
             return TrackerClassification(
                 brand = TrackerBrand.TILE,
                 isSeparatedFromOwner = true,
-                detailNote = "Tile Bluetooth-Ortungs-Beacon (0xFEED) erkannt"
+                detailNote = trNonCompose(
+                    "Tile Bluetooth-Ortungs-Beacon (0xFEED) erkannt",
+                    "Tile Bluetooth tracking beacon (0xFEED) detected"
+                )
             )
         }
 
@@ -282,9 +315,15 @@ object BleTrackerClassifier {
                         brand = TrackerBrand.GOOGLE_FINDMY,
                         isSeparatedFromOwner = separated,
                         detailNote = if (separated) {
-                            "Google Find-My-Device-Tracker (0xFEAA · UTP-Modus, getrennt vom Besitzer!)"
+                            trNonCompose(
+                                "Google Find-My-Device-Tracker (0xFEAA · UTP-Modus, getrennt vom Besitzer!)",
+                                "Google Find My Device tracker (0xFEAA · UTP mode, separated from owner!)"
+                            )
                         } else {
-                            "Google Find-My-Device-Tracker (z. B. Moto Tag / Pebblebee / Chipolo FMDN)"
+                            trNonCompose(
+                                "Google Find-My-Device-Tracker (z. B. Moto Tag / Pebblebee / Chipolo FMDN)",
+                                "Google Find My Device tracker (e.g., Moto Tag / Pebblebee / Chipolo FMDN)"
+                            )
                         }
                     )
                 }
@@ -295,7 +334,10 @@ object BleTrackerClassifier {
                 return TrackerClassification(
                     brand = TrackerBrand.GOOGLE_FINDMY,
                     isSeparatedFromOwner = true,
-                    detailNote = "Google Find-My-Device-Tracker (0xFEAA) erkannt"
+                    detailNote = trNonCompose(
+                        "Google Find-My-Device-Tracker (0xFEAA) erkannt",
+                        "Google Find My Device tracker (0xFEAA) detected"
+                    )
                 )
             }
         }
@@ -309,7 +351,10 @@ object BleTrackerClassifier {
             return TrackerClassification(
                 brand = TrackerBrand.OTHER_TRACKER,
                 isSeparatedFromOwner = true,
-                detailNote = "Drittanbieter-Ortungs-Tracker erkannt"
+                detailNote = trNonCompose(
+                    "Drittanbieter-Ortungs-Tracker erkannt",
+                    "Third-party location tracker detected"
+                )
             )
         }
 
@@ -347,17 +392,17 @@ object BleTrackerClassifier {
         val percent = (fraction * 100f).roundToInt().coerceIn(4, 100)
 
         val distanceText = when {
-            meters < 0.5 -> "< 0,5 m"
-            meters < 10.0 -> String.format(Locale.GERMANY, "~%.1f m", meters)
+            meters < 0.5 -> trNonCompose("< 0,5 m", "< 0.5 m")
+            meters < 10.0 -> String.format(AppI18n.activeLocale(), "~%.1f m", meters)
             else -> "> 10 m"
         }
 
         val label = when {
-            meters < 0.6 -> "Direkt daneben ($distanceText)"
-            meters < 1.6 -> "Sehr nah ($distanceText)"
-            meters < 4.0 -> "Nahbereich ($distanceText)"
-            meters < 8.5 -> "Im Raum / Auto ($distanceText)"
-            else -> "Weiter entfernt ($distanceText)"
+            meters < 0.6 -> trNonCompose("Direkt daneben ($distanceText)", "Right next to you ($distanceText)")
+            meters < 1.6 -> trNonCompose("Sehr nah ($distanceText)", "Very close ($distanceText)")
+            meters < 4.0 -> trNonCompose("Nahbereich ($distanceText)", "Nearby ($distanceText)")
+            meters < 8.5 -> trNonCompose("Im Raum / Auto ($distanceText)", "In room / car ($distanceText)")
+            else -> trNonCompose("Weiter entfernt ($distanceText)", "Farther away ($distanceText)")
         }
 
         return TrackerProximity(

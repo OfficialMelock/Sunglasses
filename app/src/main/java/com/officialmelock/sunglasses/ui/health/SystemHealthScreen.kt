@@ -80,6 +80,10 @@ import com.officialmelock.sunglasses.health.RemediationAction
 import com.officialmelock.sunglasses.health.SuspiciousAppFinding
 import com.officialmelock.sunglasses.health.SystemHealthReport
 import com.officialmelock.sunglasses.health.SystemHealthScanner
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.network.TorVpnAssistant
 import com.officialmelock.sunglasses.security.SecurityPreferences
 import com.officialmelock.sunglasses.ui.theme.AmberWarning
@@ -111,6 +115,7 @@ fun SystemHealthScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val lang = LocalAppLang.current
     val scanner = remember(context) { SystemHealthScanner(context) }
     val settings by securityPreferences.settings.collectAsState()
 
@@ -148,7 +153,12 @@ fun SystemHealthScreen(
                 }
             }
             autoHardeningDone = true
-            onShowMessage("Sofort-Härtung aktiv: Werbeblocker, Auto-Lock & Auto-Wipe eingeschaltet, alle Spuren gelöscht.")
+            onShowMessage(
+                trNonCompose(
+                    "Sofort-Härtung aktiv: Werbeblocker, Auto-Lock & Auto-Wipe eingeschaltet, alle Spuren gelöscht.",
+                    "Instant hardening active: Ad-Blocker, Auto-Lock & Auto-Wipe enabled; all traces cleared."
+                )
+            )
         }
     }
 
@@ -164,7 +174,7 @@ fun SystemHealthScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(lang) {
         triggerScan()
     }
 
@@ -190,7 +200,7 @@ fun SystemHealthScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück zu Modulen",
+                            contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                             tint = TextPrimary
                         )
                     }
@@ -202,7 +212,10 @@ fun SystemHealthScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Tiefen-Scan · Persistenz, System & Dropper",
+                            text = tr(
+                                "Tiefen-Scan · Persistenz, System & Dropper",
+                                "Deep Scan · Persistence, System & Droppers"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan
                         )
@@ -219,7 +232,7 @@ fun SystemHealthScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Erneut scannen",
+                            contentDescription = tr("Erneut scannen", "Scan again"),
                             tint = CyberCyan
                         )
                     }
@@ -233,7 +246,7 @@ fun SystemHealthScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.FlashOn,
-                            contentDescription = "Sofort-Wechsel",
+                            contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -253,7 +266,10 @@ fun SystemHealthScreen(
                 ) {
                     CircularProgressIndicator(color = CyberCyan)
                     Text(
-                        text = "Prüfe ADB, System-Updates, Keylogger, Listener, Root & Apps...",
+                        text = tr(
+                            "Prüfe ADB, System-Updates, Keylogger, Listener, Root & Apps...",
+                            "Checking ADB, system updates, keyloggers, listeners, root & apps..."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -313,17 +329,20 @@ fun SystemHealthScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when (currentReport.overallSeverity) {
-                                CheckSeverity.OK -> "System & Persistenz sauber"
-                                CheckSeverity.INFO -> "Weitgehend sicher"
-                                CheckSeverity.WARNING -> "Hinweise prüfen"
-                                CheckSeverity.CRITICAL -> "Kritische Risiken erkannt!"
+                                CheckSeverity.OK -> tr("System & Persistenz sauber", "System & Persistence Clean")
+                                CheckSeverity.INFO -> tr("Weitgehend sicher", "Mostly Secure")
+                                CheckSeverity.WARNING -> tr("Hinweise prüfen", "Review Notices")
+                                CheckSeverity.CRITICAL -> tr("Kritische Risiken erkannt!", "Critical Risks Detected!")
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${currentReport.totalUserAppsScanned} Benutzer-Apps · ${currentReport.totalSystemAppsAudited} System-Pakete · ${currentReport.findings.size} Prüfungen",
+                            text = tr(
+                                "${currentReport.totalUserAppsScanned} Benutzer-Apps · ${currentReport.totalSystemAppsAudited} System-Pakete · ${currentReport.findings.size} Prüfungen",
+                                "${currentReport.totalUserAppsScanned} user apps · ${currentReport.totalSystemAppsAudited} system packages · ${currentReport.findings.size} checks"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary
                         )
@@ -357,9 +376,12 @@ fun SystemHealthScreen(
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
                         text = if (actionableCount > 0) {
-                            "Auto-Fix Assistent ($actionableCount Problem${if (actionableCount == 1) "" else "e"} beheben)"
+                            tr(
+                                "Auto-Fix Assistent ($actionableCount Problem${if (actionableCount == 1) "" else "e"} beheben)",
+                                "Auto-Fix Assistant (Fix $actionableCount issue${if (actionableCount == 1) "" else "s"})"
+                            )
                         } else {
-                            "Auto-Fix & Sofort-Härtung"
+                            tr("Auto-Fix & Sofort-Härtung", "Auto-Fix & Instant Hardening")
                         },
                         fontWeight = FontWeight.Bold
                     )
@@ -373,7 +395,7 @@ fun SystemHealthScreen(
                 ) {
                     Icon(Icons.Default.HealthAndSafety, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Tiefen-Scan erneut ausführen", fontWeight = FontWeight.SemiBold)
+                    Text(tr("Tiefen-Scan erneut ausführen", "Run Deep Scan Again"), fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -385,7 +407,7 @@ fun SystemHealthScreen(
                 FilterChip(
                     selected = !showSignatureInspector,
                     onClick = { showSignatureInspector = false },
-                    label = { Text("Sicherheits-Scan") },
+                    label = { Text(tr("Sicherheits-Scan", "Security Scan")) },
                     modifier = Modifier.weight(1f),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
@@ -397,7 +419,14 @@ fun SystemHealthScreen(
                 FilterChip(
                     selected = showSignatureInspector,
                     onClick = { showSignatureInspector = true },
-                    label = { Text("Signatur-Prüfer (${currentReport.signatureReports.size})") },
+                    label = {
+                        Text(
+                            tr(
+                                "Signatur-Prüfer (${currentReport.signatureReports.size})",
+                                "Signature Inspector (${currentReport.signatureReports.size})"
+                            )
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
@@ -428,7 +457,10 @@ fun SystemHealthScreen(
             // Suspicious Apps Section (if any found)
             if (currentReport.suspiciousApps.isNotEmpty()) {
                 Text(
-                    text = "Auffällige Apps / Backdoor-Indikatoren (${currentReport.suspiciousApps.size})",
+                    text = tr(
+                        "Auffällige Apps / Backdoor-Indikatoren (${currentReport.suspiciousApps.size})",
+                        "Suspicious Apps / Backdoor Indicators (${currentReport.suspiciousApps.size})"
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = PanicCrimson,
                     fontWeight = FontWeight.Bold
@@ -444,7 +476,12 @@ fun SystemHealthScreen(
                         onTrustApp = {
                             val updatedTrusted = settings.trustedPackages + app.packageName
                             securityPreferences.update { it.copy(trustedPackages = updatedTrusted) }
-                            onShowMessage("'${app.appName}' zur Vertrauensliste hinzugefügt.")
+                            onShowMessage(
+                                trNonCompose(
+                                    "'${app.appName}' zur Vertrauensliste hinzugefügt.",
+                                    "Added '${app.appName}' to trusted list."
+                                )
+                            )
                             triggerScan(updatedTrusted)
                         },
                         onInspectApp = {
@@ -468,7 +505,10 @@ fun SystemHealthScreen(
                 ) {
                     Icon(Icons.Default.History, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(20.dp))
                     Text(
-                        text = "Kürzlich installiert (14 Tage) · Dropper-Check",
+                        text = tr(
+                            "Kürzlich installiert (14 Tage) · Dropper-Check",
+                            "Recently Installed (14 Days) · Dropper Check"
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -492,7 +532,10 @@ fun SystemHealthScreen(
 
             // System Audit Findings
             Text(
-                text = "Erweiterte System- & Persistenz-Prüfungen",
+                text = tr(
+                    "Erweiterte System- & Persistenz-Prüfungen",
+                    "Advanced System & Persistence Checks"
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
@@ -524,13 +567,19 @@ fun SystemHealthScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = "Hinweis zu Deinstallation & System-Verlagerung",
+                    text = tr(
+                        "Hinweis zu Deinstallation & System-Verlagerung",
+                        "Note on Uninstall & System Persistence"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = CyberCyan,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Auf einem nicht-gerooteten Android-Gerät sind Systempartitionen schreibgeschützt (Verified Boot / dm-verity). Deinstallierte Benutzer-Apps werden samt ihren Daten entfernt und können sich nicht selbst ins System verschieben. Prüfe dennoch alle obigen Persistenz-Kanäle (Bedienungshilfen, Benachrichtigungs-Zugriff, Tastaturen, Zertifikate, kürzlich installierte Dropper-Apps) und ändere bei echtem Spyware-Verdacht wichtige Passwörter.",
+                    text = tr(
+                        "Auf einem nicht-gerooteten Android-Gerät sind Systempartitionen schreibgeschützt (Verified Boot / dm-verity). Deinstallierte Benutzer-Apps werden samt ihren Daten entfernt und können sich nicht selbst ins System verschieben. Prüfe dennoch alle obigen Persistenz-Kanäle (Bedienungshilfen, Benachrichtigungs-Zugriff, Tastaturen, Zertifikate, kürzlich installierte Dropper-Apps) und ändere bei echtem Spyware-Verdacht wichtige Passwörter.",
+                        "On a non-rooted Android device, system partitions are read-only (Verified Boot / dm-verity). Uninstalled user apps are removed along with their data and cannot move themselves into the system partition. Still verify all persistence channels above (Accessibility, Notification access, keyboards, certificates, recent dropper apps) and rotate important passwords if spyware is suspected."
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextMuted
                 )
@@ -542,7 +591,7 @@ fun SystemHealthScreen(
 
     val activeReport = report
     if (showAutoFixSheet && activeReport != null) {
-        val fixSteps = remember(activeReport, settings) {
+        val fixSteps = remember(activeReport, settings, lang) {
             AutoFixPlanBuilder.buildPlan(activeReport, settings)
         }
         AutoFixAssistantSheet(
@@ -570,6 +619,7 @@ private fun RecentAppCard(
     app: RecentInstalledApp,
     onInspect: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     val accent = when {
         app.canInstallPackages && app.isSideloaded -> PanicCrimson
         app.isSideloaded || !app.hasLauncherIcon -> AmberWarning
@@ -594,14 +644,17 @@ private fun RecentAppCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${formatDate(app.firstInstallTimeMs)} · Quelle: ${app.installerPackage ?: "Sideload / Unbekannt"}",
+                text = tr(
+                    "${formatDate(app.firstInstallTimeMs, lang)} · Quelle: ${app.installerPackage ?: "Sideload / Unbekannt"}",
+                    "${formatDate(app.firstInstallTimeMs, lang)} · Source: ${app.installerPackage ?: "Sideload / Unknown"}"
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = TextSecondary
             )
             if (app.canInstallPackages || !app.hasLauncherIcon) {
                 val flags = buildList {
-                    if (app.canInstallPackages) add("Darf APKs nachinstallieren")
-                    if (!app.hasLauncherIcon) add("Kein App-Icon")
+                    if (app.canInstallPackages) add(tr("Darf APKs nachinstallieren", "Can install APKs"))
+                    if (!app.hasLauncherIcon) add(tr("Kein App-Icon", "No launcher icon"))
                 }.joinToString(" · ")
                 Text(
                     text = flags,
@@ -613,7 +666,7 @@ private fun RecentAppCard(
         }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-            contentDescription = "App-Details",
+            contentDescription = tr("App-Details", "App details"),
             tint = accent,
             modifier = Modifier.size(18.dp)
         )
@@ -692,12 +745,12 @@ private fun FindingCard(
                 Spacer(modifier = Modifier.size(6.dp))
                 Text(
                     text = when (finding.remediationAction) {
-                        RemediationAction.OPEN_DEVELOPER_SETTINGS -> "Entwickleroptionen öffnen"
-                        RemediationAction.OPEN_ACCESSIBILITY_SETTINGS -> "Bedienungshilfen prüfen"
-                        RemediationAction.OPEN_NOTIFICATION_LISTENER_SETTINGS -> "Benachrichtigungs-Zugriff prüfen"
-                        RemediationAction.OPEN_INPUT_METHOD_SETTINGS -> "Tastaturen prüfen"
-                        RemediationAction.OPEN_SECURITY_SETTINGS -> "Sicherheitseinstellungen öffnen"
-                        RemediationAction.OPEN_APP_DETAILS -> "App-Info öffnen"
+                        RemediationAction.OPEN_DEVELOPER_SETTINGS -> tr("Entwickleroptionen öffnen", "Open Developer Options")
+                        RemediationAction.OPEN_ACCESSIBILITY_SETTINGS -> tr("Bedienungshilfen prüfen", "Review Accessibility")
+                        RemediationAction.OPEN_NOTIFICATION_LISTENER_SETTINGS -> tr("Benachrichtigungs-Zugriff prüfen", "Review Notification Access")
+                        RemediationAction.OPEN_INPUT_METHOD_SETTINGS -> tr("Tastaturen prüfen", "Review Keyboards")
+                        RemediationAction.OPEN_SECURITY_SETTINGS -> tr("Sicherheitseinstellungen öffnen", "Open Security Settings")
+                        RemediationAction.OPEN_APP_DETAILS -> tr("App-Info öffnen", "Open App Info")
                         RemediationAction.NONE -> ""
                     }
                 )
@@ -713,6 +766,7 @@ private fun SuspiciousAppCard(
     onTrustApp: () -> Unit,
     onInspectApp: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     val accent = severityColor(app.severity)
     Column(
         modifier = Modifier
@@ -754,7 +808,7 @@ private fun SuspiciousAppCard(
                 }
             }
             Text(
-                text = "Risiko ${app.riskScore}",
+                text = tr("Risiko ${app.riskScore}", "Risk ${app.riskScore}"),
                 style = MaterialTheme.typography.labelMedium,
                 color = accent,
                 fontWeight = FontWeight.ExtraBold,
@@ -775,7 +829,10 @@ private fun SuspiciousAppCard(
 
         if (app.grantedSensitiveLabels.isNotEmpty()) {
             Text(
-                text = "Erteilte Rechte: ${app.grantedSensitiveLabels.joinToString(", ")}",
+                text = tr(
+                    "Erteilte Rechte: ${app.grantedSensitiveLabels.joinToString(", ")}",
+                    "Granted Permissions: ${app.grantedSensitiveLabels.joinToString(", ")}"
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = AmberWarning
             )
@@ -783,7 +840,7 @@ private fun SuspiciousAppCard(
 
         if (app.signatureSummary.isNotBlank()) {
             Text(
-                text = "Signatur: ${app.signatureSummary}",
+                text = tr("Signatur: ${app.signatureSummary}", "Signature: ${app.signatureSummary}"),
                 style = MaterialTheme.typography.labelMedium,
                 color = CyberCyan
             )
@@ -798,7 +855,10 @@ private fun SuspiciousAppCard(
         }
 
         Text(
-            text = "Installiert: ${formatDate(app.firstInstallTimeMs)} · Quelle: ${app.installerPackage ?: "Unbekannt / Sideload (APK)"}",
+            text = tr(
+                "Installiert: ${formatDate(app.firstInstallTimeMs, lang)} · Quelle: ${app.installerPackage ?: "Unbekannt / Sideload (APK)"}",
+                "Installed: ${formatDate(app.firstInstallTimeMs, lang)} · Source: ${app.installerPackage ?: "Unknown / Sideload (APK)"}"
+            ),
             style = MaterialTheme.typography.labelMedium,
             color = TextMuted
         )
@@ -819,7 +879,7 @@ private fun SuspiciousAppCard(
             ) {
                 Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Entfernen", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Text(tr("Entfernen", "Remove"), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
             OutlinedButton(
                 onClick = onTrustApp,
@@ -830,7 +890,7 @@ private fun SuspiciousAppCard(
             ) {
                 Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Vertrauen", maxLines = 1, softWrap = false)
+                Text(tr("Vertrauen", "Trust"), maxLines = 1, softWrap = false)
             }
             OutlinedButton(
                 onClick = onInspectApp,
@@ -838,7 +898,7 @@ private fun SuspiciousAppCard(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary)
             ) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "App-Info", modifier = Modifier.size(15.dp))
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = tr("App-Info", "App Info"), modifier = Modifier.size(15.dp))
             }
         }
     }
@@ -860,9 +920,10 @@ private fun launchDirectUninstall(
     }
 }
 
-private fun formatDate(timestampMs: Long): String {
-    if (timestampMs <= 0L) return "Unbekannt"
-    return SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.GERMANY).format(Date(timestampMs))
+private fun formatDate(timestampMs: Long, lang: String): String {
+    if (timestampMs <= 0L) return trNonCompose("Unbekannt", "Unknown")
+    val pattern = if (lang == AppI18n.LANG_DE) "dd.MM.yyyy HH:mm" else "yyyy-MM-dd HH:mm"
+    return SimpleDateFormat(pattern, AppI18n.activeLocale(lang)).format(Date(timestampMs))
 }
 
 private fun severityColor(severity: CheckSeverity): Color = when (severity) {
@@ -897,7 +958,12 @@ private fun openSystemAction(
         try {
             context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
-            onError("Systemeinstellungen konnten nicht geöffnet werden.")
+            onError(
+                trNonCompose(
+                    "Systemeinstellungen konnten nicht geöffnet werden.",
+                    "Could not open system settings."
+                )
+            )
         }
     }
 }

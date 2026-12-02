@@ -3,6 +3,7 @@
 
 package com.officialmelock.sunglasses.browser
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.net.URI
 import java.util.Locale
 
@@ -74,13 +75,19 @@ object UrlSecurityPolicy {
     ): NavigationDecision {
         val trimmed = rawUrl.trim()
         if (trimmed.isEmpty()) {
-            return NavigationDecision.Block("Leere Adresse blockiert.", BlockCategory.DANGEROUS_SCHEME)
+            return NavigationDecision.Block(
+                trNonCompose("Leere Adresse blockiert.", "Empty address blocked."),
+                BlockCategory.DANGEROUS_SCHEME
+            )
         }
 
         val scheme = trimmed.substringBefore(':', missingDelimiterValue = "").lowercase(Locale.ROOT)
         if (scheme.isEmpty() || scheme in DANGEROUS_SCHEMES) {
             return NavigationDecision.Block(
-                reason = "Unsicheres Protokoll ($scheme://) aus Sicherheitsgründen blockiert.",
+                reason = trNonCompose(
+                    "Unsicheres Protokoll ($scheme://) aus Sicherheitsgründen blockiert.",
+                    "Unsafe protocol ($scheme://) blocked for security reasons."
+                ),
                 category = BlockCategory.DANGEROUS_SCHEME
             )
         }
@@ -92,7 +99,10 @@ object UrlSecurityPolicy {
 
         if (scheme != "https") {
             return NavigationDecision.Block(
-                reason = "Unbekanntes Protokoll ($scheme://) blockiert – nur HTTPS erlaubt.",
+                reason = trNonCompose(
+                    "Unbekanntes Protokoll ($scheme://) blockiert – nur HTTPS erlaubt.",
+                    "Unknown protocol ($scheme://) blocked – only HTTPS is allowed."
+                ),
                 category = BlockCategory.DANGEROUS_SCHEME
             )
         }
@@ -101,27 +111,39 @@ object UrlSecurityPolicy {
             URI(trimmed)
         } catch (_: Exception) {
             return NavigationDecision.Block(
-                reason = "Ungültige oder manipulierte URL blockiert.",
+                reason = trNonCompose(
+                    "Ungültige oder manipulierte URL blockiert.",
+                    "Invalid or tampered URL blocked."
+                ),
                 category = BlockCategory.DANGEROUS_SCHEME
             )
         }
 
         val host = uri.host?.lowercase(Locale.ROOT)
             ?: return NavigationDecision.Block(
-                reason = "Ungültiger Hostname blockiert.",
+                reason = trNonCompose(
+                    "Ungültiger Hostname blockiert.",
+                    "Invalid hostname blocked."
+                ),
                 category = BlockCategory.DANGEROUS_SCHEME
             )
 
         if (adBlocker != null && adBlocker.isDomainBlocked(host)) {
             return NavigationDecision.Block(
-                reason = "Bekannte Werbe-/Tracker- oder Schad-Domain ($host) blockiert.",
+                reason = trNonCompose(
+                    "Bekannte Werbe-/Tracker- oder Schad-Domain ($host) blockiert.",
+                    "Known ad, tracker, or malicious domain ($host) blocked."
+                ),
                 category = BlockCategory.MALICIOUS_HOST
             )
         }
 
         if (isBlockedDownloadUrl(uri)) {
             return NavigationDecision.Block(
-                reason = "Datei-Download blockiert. Nur Online-Ansicht (Bilder & Videos) erlaubt.",
+                reason = trNonCompose(
+                    "Datei-Download blockiert. Nur Online-Ansicht (Bilder & Videos) erlaubt.",
+                    "File download blocked. Only online viewing (images & videos) is permitted."
+                ),
                 category = BlockCategory.DOWNLOAD_BLOCKED
             )
         }

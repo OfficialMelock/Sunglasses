@@ -9,6 +9,7 @@ import android.net.Uri
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.Executors
@@ -51,40 +52,55 @@ object TorVpnAssistant {
 
     private val proxyExecutor = Executors.newSingleThreadExecutor()
 
-    val RECOMMENDED_PROVIDERS: List<ExternalTunnelProvider> = listOf(
+    fun getRecommendedProviders(): List<ExternalTunnelProvider> = listOf(
         ExternalTunnelProvider(
             id = "orbot",
-            name = "Orbot (Tor-Netzwerk)",
+            name = trNonCompose("Orbot (Tor-Netzwerk)", "Orbot (Tor Network)"),
             packageName = ORBOT_PACKAGE,
-            badge = "Kostenlos · Tor",
-            description = "Leitet deinen Traffic kostenlos über 3 verschlüsselte Tor-Server weltweit (echte anonyme IP). Unterstützt sowohl systemweites Tor-VPN als auch lokalen Proxy für Sunglasses.",
+            badge = trNonCompose("Kostenlos · Tor", "Free · Tor"),
+            description = trNonCompose(
+                "Leitet deinen Traffic kostenlos über 3 verschlüsselte Tor-Server weltweit (echte anonyme IP). Unterstützt sowohl systemweites Tor-VPN als auch lokalen Proxy für Sunglasses.",
+                "Routes your traffic free of charge through 3 encrypted Tor relays worldwide (true anonymous IP). Supports both system-wide Tor VPN and local proxy for Sunglasses."
+            ),
             supportsLocalTorProxy = true
         ),
         ExternalTunnelProvider(
             id = "protonvpn",
             name = "Proton VPN",
             packageName = "ch.protonvpn.android",
-            badge = "Kostenlose Stufe · VPN",
-            description = "Schnelles Open-Source-VPN aus der Schweiz (kostenloser Basis-Tarif ohne Logs) für systemweite IP-Anonymität in allen Apps inkl. Chrome.",
+            badge = trNonCompose("Kostenlose Stufe · VPN", "Free Tier · VPN"),
+            description = trNonCompose(
+                "Schnelles Open-Source-VPN aus der Schweiz (kostenloser Basis-Tarif ohne Logs) für systemweite IP-Anonymität in allen Apps inkl. Chrome.",
+                "Fast open-source VPN from Switzerland (free no-logs tier) for system-wide IP anonymity across all apps including Chrome."
+            ),
             supportsLocalTorProxy = false
         ),
         ExternalTunnelProvider(
             id = "mullvad",
             name = "Mullvad VPN",
             packageName = "net.mullvad.mullvadvpn",
-            badge = "Max. Anonymität · VPN",
-            description = "Kein E-Mail-Account erforderlich, WireGuard-Protokoll & unabhängig geprüft.",
+            badge = trNonCompose("Max. Anonymität · VPN", "Max Anonymity · VPN"),
+            description = trNonCompose(
+                "Kein E-Mail-Account erforderlich, WireGuard-Protokoll & unabhängig geprüft.",
+                "No email account required, WireGuard protocol & independently audited."
+            ),
             supportsLocalTorProxy = false
         ),
         ExternalTunnelProvider(
             id = "wireguard",
             name = "WireGuard",
             packageName = "com.wireguard.android",
-            badge = "Eigener VPN-Server",
-            description = "Für eigene VPN-Tunnel (z. B. über deine Fritz!Box oder eigenen Server).",
+            badge = trNonCompose("Eigener VPN-Server", "Self-Hosted VPN"),
+            description = trNonCompose(
+                "Für eigene VPN-Tunnel (z. B. über deine Fritz!Box oder eigenen Server).",
+                "For your own VPN tunnels (e.g., via your home router or private server)."
+            ),
             supportsLocalTorProxy = false
         )
     )
+
+    val RECOMMENDED_PROVIDERS: List<ExternalTunnelProvider>
+        get() = getRecommendedProviders()
 
     fun inspectProviders(
         context: Context,
@@ -92,7 +108,7 @@ object TorVpnAssistant {
         externalVpnActive: Boolean
     ): List<InstalledTunnelStatus> {
         val pm = context.packageManager
-        return RECOMMENDED_PROVIDERS.map { provider ->
+        return getRecommendedProviders().map { provider ->
             val installed = try {
                 pm.getPackageInfo(provider.packageName, 0)
                 true

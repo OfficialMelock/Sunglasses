@@ -4,15 +4,28 @@
 package com.officialmelock.sunglasses.security
 
 import com.officialmelock.sunglasses.browser.AdBlockerEngine
+import com.officialmelock.sunglasses.i18n.AppI18n
 import com.officialmelock.sunglasses.vault.VaultVideoDetector
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class PhishingLinkAnalyzerTest {
+
+    @Before
+    fun setUp() {
+        AppI18n.setActiveLang(AppI18n.LANG_DE)
+    }
+
+    @After
+    fun tearDown() {
+        AppI18n.syncPreference(AppI18n.PREF_AUTO)
+    }
 
     @Test
     fun extractsUrlFromSmsMessageAndStripsTrailingPunctuation() {

@@ -66,6 +66,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.ui.theme.AmberWarning
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBackground
@@ -102,6 +105,7 @@ fun ExifCleanerScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lang = LocalAppLang.current
     val allVaultItems by vaultRepository.items.collectAsState()
 
     val vaultImages = remember(allVaultItems, isDecoyMode) {
@@ -135,7 +139,7 @@ fun ExifCleanerScreen(
         }
     }
 
-    LaunchedEffect(vaultImages.map { it.id }) {
+    LaunchedEffect(vaultImages.map { it.id }, lang) {
         scanAllVaultImages()
     }
 
@@ -146,7 +150,10 @@ fun ExifCleanerScreen(
             var cleanedCount = 0
             val list = idsToClean.toList()
             list.forEachIndexed { idx, id ->
-                progressText = "Entferne EXIF & GPS (${idx + 1} / ${list.size})..."
+                progressText = trNonCompose(
+                    "Entferne EXIF & GPS (${idx + 1} / ${list.size})...",
+                    "Stripping EXIF & GPS (${idx + 1} / ${list.size})..."
+                )
                 val res = withContext(Dispatchers.IO) { vaultRepository.cleanVaultImageMetadata(id) }
                 if (res.isSuccess) cleanedCount++
             }
@@ -154,7 +161,12 @@ fun ExifCleanerScreen(
             progressText = ""
             selectedIds = emptySet()
             scanAllVaultImages()
-            onShowMessage("$cleanedCount Bild(er) restlos von GPS-, Kamera- & Zeit-Metadaten befreit!")
+            onShowMessage(
+                trNonCompose(
+                    "$cleanedCount Bild(er) restlos von GPS-, Kamera- & Zeit-Metadaten befreit!",
+                    "Completely stripped GPS, camera & timestamp metadata from $cleanedCount image(s)!"
+                )
+            )
         }
     }
 
@@ -173,12 +185,22 @@ fun ExifCleanerScreen(
                         putExtra(Intent.EXTRA_STREAM, uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.startActivity(Intent.createChooser(shareIntent, "Metadaten-freies Foto teilen"))
+                    context.startActivity(
+                        Intent.createChooser(
+                            shareIntent,
+                            trNonCompose("Metadaten-freies Foto teilen", "Share metadata-free photo")
+                        )
+                    )
                 } catch (_: Exception) {
-                    onShowMessage("Teilen fehlgeschlagen.")
+                    onShowMessage(trNonCompose("Teilen fehlgeschlagen.", "Sharing failed."))
                 }
             }.onFailure {
-                onShowMessage(it.message ?: "Fehler beim Erstellen der sauberen Kopie.")
+                onShowMessage(
+                    it.message ?: trNonCompose(
+                        "Fehler beim Erstellen der sauberen Kopie.",
+                        "Failed to create sanitized copy."
+                    )
+                )
             }
         }
     }
@@ -207,22 +229,28 @@ fun ExifCleanerScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zurück zu Modulen",
+                            contentDescription = tr("Zurück zu Modulen", "Back to modules"),
                             tint = TextPrimary
                         )
                     }
                     Column {
                         Text(
-                            text = "EXIF- & GPS-Foto-Wäscher",
+                            text = tr("EXIF- & GPS-Foto-Wäscher", "EXIF & GPS Photo Cleaner"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (isScanning) {
-                                "Prüfe Vault-Bilder auf GPS & Kamera-Daten..."
+                                tr(
+                                    "Prüfe Vault-Bilder auf GPS & Kamera-Daten...",
+                                    "Scanning Vault images for GPS & camera metadata..."
+                                )
                             } else {
-                                "${vaultImages.size} Vault-Bilder · $imagesWithMetadataCount mit Metadaten"
+                                tr(
+                                    "${vaultImages.size} Vault-Bilder · $imagesWithMetadataCount mit Metadaten",
+                                    "${vaultImages.size} Vault photos · $imagesWithMetadataCount with metadata"
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (imagesWithMetadataCount > 0) AmberWarning else ShieldEmerald
@@ -240,7 +268,7 @@ fun ExifCleanerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FlashOn,
-                        contentDescription = "Sofort-Wechsel",
+                        contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -277,13 +305,16 @@ fun ExifCleanerScreen(
                         modifier = Modifier.size(56.dp)
                     )
                     Text(
-                        text = "Keine Bilder im Vault vorhanden",
+                        text = tr("Keine Bilder im Vault vorhanden", "No photos in Vault yet"),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Lege zuerst Bilder in den Vault (oder speichere Bilder aus dem Browser), dann kannst du sie hier gezielt oder alle auf einmal von GPS-, Kamera- & Zeit-Metadaten befreien.",
+                        text = tr(
+                            "Lege zuerst Bilder in den Vault (oder speichere Bilder aus dem Browser), dann kannst du sie hier gezielt oder alle auf einmal von GPS-, Kamera- & Zeit-Metadaten befreien.",
+                            "Import photos into the Vault first (or save images from the browser), then scrub GPS, camera & timestamp metadata individually or in batch right here."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -315,7 +346,7 @@ fun ExifCleanerScreen(
                 ) {
                     Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text("Alle bereinigen", fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Alle bereinigen", "Clean All"), fontWeight = FontWeight.Bold, maxLines = 1)
                 }
 
                 OutlinedButton(
@@ -324,7 +355,7 @@ fun ExifCleanerScreen(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Auswahl (${selectedIds.size})", maxLines = 1)
+                    Text(tr("Auswahl (${selectedIds.size})", "Selected (${selectedIds.size})"), maxLines = 1)
                 }
             }
 
@@ -334,12 +365,19 @@ fun ExifCleanerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Wähle einzelne Fotos aus oder bereinige alle auf einmal:",
+                    text = tr(
+                        "Wähle einzelne Fotos aus oder bereinige alle auf einmal:",
+                        "Select individual photos or clean all at once:"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )
                 Text(
-                    text = if (selectedIds.size == vaultImages.size) "Keine" else "Alle wählen",
+                    text = if (selectedIds.size == vaultImages.size) {
+                        tr("Keine", "None")
+                    } else {
+                        tr("Alle wählen", "Select All")
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = CyberCyan,
                     fontWeight = FontWeight.Bold,
@@ -483,10 +521,10 @@ private fun ExifImageRow(
                     )
                     Text(
                         text = when {
-                            report == null -> "Wird geprüft..."
-                            report.hasGps -> "GPS-Standort & EXIF gefunden!"
-                            hasSensitive -> "Kamera-/Zeit-Metadaten gefunden"
-                            else -> "100 % EXIF- & GPS-frei"
+                            report == null -> tr("Wird geprüft...", "Scanning...")
+                            report.hasGps -> tr("GPS-Standort & EXIF gefunden!", "GPS Location & EXIF Found!")
+                            hasSensitive -> tr("Kamera-/Zeit-Metadaten gefunden", "Camera / Timestamp Metadata Found")
+                            else -> tr("100 % EXIF- & GPS-frei", "100% EXIF & GPS Free")
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = accent,
@@ -521,7 +559,7 @@ private fun ExifImageRow(
                 ) {
                     Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.size(4.dp))
-                    Text("Bereinigen", fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tr("Bereinigen", "Clean"), fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             OutlinedButton(
@@ -532,7 +570,7 @@ private fun ExifImageRow(
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.size(4.dp))
-                Text("Sauber teilen", maxLines = 1)
+                Text(tr("Sauber teilen", "Share Clean"), maxLines = 1)
             }
         }
     }

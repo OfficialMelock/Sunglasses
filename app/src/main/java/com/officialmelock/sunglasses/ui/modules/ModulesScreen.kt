@@ -74,6 +74,11 @@ import com.officialmelock.sunglasses.BuildConfig
 import com.officialmelock.sunglasses.browser.AdBlockerEngine
 import com.officialmelock.sunglasses.data.BookmarkRepository
 import com.officialmelock.sunglasses.data.SecureNotesRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.LocalAppLang
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trFolder
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.modules.ModuleId
 import com.officialmelock.sunglasses.modules.SecurityModuleDescriptor
 import com.officialmelock.sunglasses.modules.SecurityModuleRegistry
@@ -133,14 +138,15 @@ fun ModulesScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val modules = remember { SecurityModuleRegistry.getModules() }
+    val lang = LocalAppLang.current
+    val modules = remember(lang) { SecurityModuleRegistry.getModules(lang) }
     val settings by securityPreferences.settings.collectAsState()
     val realBookmarks by bookmarkRepository.bookmarks.collectAsState()
     val realVaultItems by vaultRepository.items.collectAsState()
     val realNotes by notesRepository.notes.collectAsState()
     val realAlerts by intruderAlertStore.alerts.collectAsState()
     val vpnState by VpnShieldController.state.collectAsState()
-    val posture = remember(adBlocker.getBlockedDomainCount()) {
+    val posture = remember(adBlocker.getBlockedDomainCount(), lang) {
         SecurityModuleRegistry.inspectLivePosture(context, adBlocker.getBlockedDomainCount())
     }
 
@@ -181,7 +187,10 @@ fun ModulesScreen(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "Sicherheits- & Privacy-Suite · 10 Module",
+                            text = tr(
+                                "Sicherheits- & Privacy-Suite · 10 Module",
+                                "Security & Privacy Suite · 10 Modules"
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = CyberCyan
                         )
@@ -202,7 +211,7 @@ fun ModulesScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
-                            contentDescription = "App sperren",
+                            contentDescription = tr("App sperren", "Lock app"),
                             tint = TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -218,7 +227,7 @@ fun ModulesScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.FlashOn,
-                            contentDescription = "Sofort-Wechsel",
+                            contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -253,14 +262,24 @@ fun ModulesScreen(
                                 )
                             }
                             res.onFailure { err ->
-                                onShowMessage(err.message ?: "WhatsApp konnte nicht geöffnet werden.")
+                                onShowMessage(
+                                    err.message ?: trNonCompose(
+                                        "WhatsApp konnte nicht geöffnet werden.",
+                                        "Could not open WhatsApp."
+                                    )
+                                )
                             }
                         }
                     },
                     onOpenVault = { onOpenModule(ModuleId.ENCRYPTED_VAULT) },
                     onDismissAlerts = {
                         intruderAlertStore.dismissAll()
-                        onShowMessage("Einbrecher-Alarm quittiert (Foto bleibt sicher im Vault).")
+                        onShowMessage(
+                            trNonCompose(
+                                "Einbrecher-Alarm quittiert (Foto bleibt sicher im Vault).",
+                                "Intruder alert dismissed (photo remains safely in Vault)."
+                            )
+                        )
                     }
                 )
             }
@@ -299,9 +318,15 @@ fun ModulesScreen(
                     Column {
                         Text(
                             text = if (vpnState.isRunning) {
-                                "System-Werbeblocker AKTIV (${vpnState.blockedQueries} blockiert)"
+                                tr(
+                                    "System-Werbeblocker AKTIV (${vpnState.blockedQueries} blockiert)",
+                                    "System Ad-Blocker ACTIVE (${vpnState.blockedQueries} blocked)"
+                                )
                             } else {
-                                "Schutz bereit · ${posture.adBlockDomainsCount}+ Filter-Domains"
+                                tr(
+                                    "Schutz bereit · ${posture.adBlockDomainsCount}+ Filter-Domains",
+                                    "Shield Ready · ${posture.adBlockDomainsCount}+ Filter Domains"
+                                )
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary,
@@ -309,9 +334,15 @@ fun ModulesScreen(
                         )
                         Text(
                             text = if (vpnState.isRunning) {
-                                "Blockiert Werbung app-übergreifend im Hintergrund"
+                                tr(
+                                    "Blockiert Werbung app-übergreifend im Hintergrund",
+                                    "Blocking ads across all apps in the background"
+                                )
                             } else {
-                                "Tippe hier für 1-Klick Super-Schutz & Netzwerk-Check"
+                                tr(
+                                    "Tippe hier für 1-Klick Super-Schutz & Netzwerk-Check",
+                                    "Tap here for 1-Click Super-Shield & Network Audit"
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (vpnState.isRunning) ShieldEmerald else TextSecondary
@@ -327,7 +358,7 @@ fun ModulesScreen(
 
             // Section Title
             Text(
-                text = "Sicherheits-Module",
+                text = tr("Sicherheits-Module", "Security Modules"),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
@@ -349,10 +380,14 @@ fun ModulesScreen(
                 }
 
                 val dynamicBadge = when {
-                    module.id == ModuleId.NETWORK_ANONYMITY_CHECK && vpnState.isRunning -> "DNS-Schild AN"
-                    module.id == ModuleId.ENCRYPTED_VAULT && visibleVaultCount > 0 -> "$visibleVaultCount Dateien"
-                    module.id == ModuleId.EXIF_CLEANER && visibleVaultImageCount > 0 -> "$visibleVaultImageCount Fotos"
-                    module.id == ModuleId.SECURE_NOTES && visibleNotesCount > 0 -> "$visibleNotesCount Notizen"
+                    module.id == ModuleId.NETWORK_ANONYMITY_CHECK && vpnState.isRunning ->
+                        tr("DNS-Schild AN", "DNS Shield ON")
+                    module.id == ModuleId.ENCRYPTED_VAULT && visibleVaultCount > 0 ->
+                        tr("$visibleVaultCount Dateien", "$visibleVaultCount files")
+                    module.id == ModuleId.EXIF_CLEANER && visibleVaultImageCount > 0 ->
+                        tr("$visibleVaultImageCount Fotos", "$visibleVaultImageCount photos")
+                    module.id == ModuleId.SECURE_NOTES && visibleNotesCount > 0 ->
+                        tr("$visibleNotesCount Notizen", "$visibleNotesCount notes")
                     else -> module.highlightTag
                 }
 
@@ -367,7 +402,7 @@ fun ModulesScreen(
 
             // Quick Vault & Settings Row
             Text(
-                text = "Tresor & Steuerung",
+                text = tr("Tresor & Steuerung", "Vault & Controls"),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
@@ -379,16 +414,16 @@ fun ModulesScreen(
             ) {
                 QuickTile(
                     icon = Icons.Default.Bookmark,
-                    title = "Gespeicherte Links",
-                    subtitle = "$visibleBookmarkCount verschlüsselt",
+                    title = tr("Gespeicherte Links", "Saved Links"),
+                    subtitle = tr("$visibleBookmarkCount verschlüsselt", "$visibleBookmarkCount encrypted"),
                     accent = CyberCyan,
                     onClick = onOpenBookmarks,
                     modifier = Modifier.weight(1f)
                 )
                 QuickTile(
                     icon = Icons.Default.Settings,
-                    title = "Optionen",
-                    subtitle = "Backup, Selfie & Switch",
+                    title = tr("Optionen", "Settings"),
+                    subtitle = tr("Backup, Selfie & Switch", "Backup, Selfie & Switch"),
                     accent = ElectricBlue,
                     onClick = onOpenSettings,
                     modifier = Modifier.weight(1f)
@@ -431,6 +466,7 @@ private fun IntruderAlertBannerCard(
     onOpenVault: () -> Unit,
     onDismissAlerts: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     var thumb by remember(latestAlert.vaultItemId) { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(latestAlert.vaultItemId) {
@@ -443,10 +479,12 @@ private fun IntruderAlertBannerCard(
         onDispose { thumb = null }
     }
 
-    val dateStr = remember(latestAlert.timestampMs) {
-        SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.GERMANY).format(Date(latestAlert.timestampMs))
+    val dateStr = remember(latestAlert.timestampMs, lang) {
+        val pattern = if (lang == AppI18n.LANG_DE) "dd.MM.yyyy · HH:mm" else "yyyy-MM-dd · HH:mm"
+        SimpleDateFormat(pattern, AppI18n.activeLocale(lang)).format(Date(latestAlert.timestampMs))
     }
     val contactDisplay = whatsappContactName.ifBlank { whatsappPhone.ifBlank { "WhatsApp" } }
+    val intruderFolderLabel = trFolder("Einbrecher-Log")
 
     Column(
         modifier = Modifier
@@ -464,7 +502,7 @@ private fun IntruderAlertBannerCard(
             if (thumb != null) {
                 Image(
                     bitmap = thumb!!.asImageBitmap(),
-                    contentDescription = "Einbrecher-Selfie",
+                    contentDescription = tr("Einbrecher-Selfie", "Intruder selfie"),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(56.dp)
@@ -486,23 +524,31 @@ private fun IntruderAlertBannerCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (totalAlertCount > 1) {
-                        "Einbrecher-Alarm ($totalAlertCount Vorfälle)"
+                        tr(
+                            "Einbrecher-Alarm ($totalAlertCount Vorfälle)",
+                            "Intruder Alert ($totalAlertCount incidents)"
+                        )
                     } else {
-                        "Einbrecher-Alarm erkannt!"
+                        tr("Einbrecher-Alarm erkannt!", "Intruder Alert Detected!")
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = PanicCrimson,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "$dateStr · ${latestAlert.failedAttempts} falsche Passwort-Versuche" +
-                        if (latestAlert.vaultItemId != null) " · Foto im Vault ('Einbrecher-Log')" else "",
+                    text = tr(
+                        "$dateStr · ${latestAlert.failedAttempts} falsche Passwort-Versuche" +
+                            if (latestAlert.vaultItemId != null) " · Foto im Vault ('$intruderFolderLabel')" else "",
+                        "$dateStr · ${latestAlert.failedAttempts} failed password attempts" +
+                            if (latestAlert.vaultItemId != null) " · Photo in Vault ('$intruderFolderLabel')" else ""
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextPrimary
                 )
                 if (latestAlert.emailStatus.isNotBlank()) {
+                    val localizedEmailStatus = AppI18n.translate(latestAlert.emailStatus, lang)
                     Text(
-                        text = latestAlert.emailStatus,
+                        text = localizedEmailStatus,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (latestAlert.emailStatus.startsWith("✓")) ShieldEmerald else AmberWarning,
                         fontWeight = FontWeight.SemiBold
@@ -523,7 +569,10 @@ private fun IntruderAlertBannerCard(
             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(17.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Foto per WhatsApp an $contactDisplay senden",
+                text = tr(
+                    "Foto per WhatsApp an $contactDisplay senden",
+                    "Send photo via WhatsApp to $contactDisplay"
+                ),
                 fontWeight = FontWeight.Bold
             )
         }
@@ -537,14 +586,14 @@ private fun IntruderAlertBannerCard(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Im Vault ansehen", color = TextPrimary)
+                Text(tr("Im Vault ansehen", "View in Vault"), color = TextPrimary)
             }
             OutlinedButton(
                 onClick = onDismissAlerts,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Quittieren", color = TextSecondary)
+                Text(tr("Quittieren", "Dismiss"), color = TextSecondary)
             }
         }
     }
@@ -626,7 +675,7 @@ private fun ModuleLaunchCard(
 
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = "Modul öffnen",
+            contentDescription = tr("Modul öffnen", "Open module"),
             tint = accent,
             modifier = Modifier.size(24.dp)
         )

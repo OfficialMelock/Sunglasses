@@ -8,6 +8,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.NetworkCapabilities
 import android.os.Build
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.vpn.VpnShieldController
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -68,12 +69,12 @@ class NetworkAnonymityInspector(private val context: Context) {
         val isExternalVpn = hasVpnTransport && !sunglassesVpnRunning && !isSunglassesLink
 
         val transportLabel = when {
-            !isConnected -> "Offline (Keine Verbindung)"
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "WLAN"
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "Mobilfunk"
+            !isConnected -> trNonCompose("Offline (Keine Verbindung)", "Offline (No connection)")
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> trNonCompose("WLAN", "Wi-Fi")
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> trNonCompose("Mobilfunk", "Cellular")
             caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet"
-            hasVpnTransport -> "VPN-Tunnel"
-            else -> "Aktiv"
+            hasVpnTransport -> trNonCompose("VPN-Tunnel", "VPN Tunnel")
+            else -> trNonCompose("Aktiv", "Active")
         }
 
         val isPrivateDnsActive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -107,7 +108,10 @@ class NetworkAnonymityInspector(private val context: Context) {
             score += 30
         } else {
             recommendations.add(
-                "Kein externer VPN- oder Tor-Tunnel aktiv: Websites und dein Internetanbieter sehen deine echte öffentliche IP-Adresse. Für echte IP-Anonymität nutze z. B. Mullvad, Proton VPN oder Orbot (Tor)."
+                trNonCompose(
+                    "Kein externer VPN- oder Tor-Tunnel aktiv: Websites und dein Internetanbieter sehen deine echte öffentliche IP-Adresse. Für echte IP-Anonymität nutze z. B. Mullvad, Proton VPN oder Orbot (Tor).",
+                    "No external VPN or Tor tunnel active: websites and your ISP see your real public IP address. For true IP anonymity, use Mullvad, Proton VPN, or Orbot (Tor)."
+                )
             )
         }
 
@@ -116,18 +120,27 @@ class NetworkAnonymityInspector(private val context: Context) {
         } else if (sunglassesVpnRunning) {
             score += 15
             recommendations.add(
-                "Sunglasses DNS-Werbeblocker ist systemweit aktiv (filtert Werbung/Tracker in allen Apps)."
+                trNonCompose(
+                    "Sunglasses DNS-Werbeblocker ist systemweit aktiv (filtert Werbung/Tracker in allen Apps).",
+                    "Sunglasses DNS ad blocker is active system-wide (filtering ads/trackers across all apps)."
+                )
             )
         } else {
             recommendations.add(
-                "Aktiviere entweder den Sunglasses App-übergreifenden Werbeblocker unten ODER richte in Android unter Privates DNS z. B. 'dns.adguard-dns.com' / 'dns.quad9.net' ein."
+                trNonCompose(
+                    "Aktiviere entweder den Sunglasses App-übergreifenden Werbeblocker unten ODER richte in Android unter Privates DNS z. B. 'dns.adguard-dns.com' / 'dns.quad9.net' ein.",
+                    "Either enable the Sunglasses system-wide ad blocker OR configure Android Private DNS (e.g., 'dns.adguard-dns.com' / 'dns.quad9.net')."
+                )
             )
         }
 
         if (httpProxy != null) {
             score -= 25
             recommendations.add(
-                "Achtung: System-Proxy ($httpProxy) aktiv! Prüfe, ob du diesen Proxy bewusst eingerichtet hast, da Proxys Datenverkehr abfangen können."
+                trNonCompose(
+                    "Achtung: System-Proxy ($httpProxy) aktiv! Prüfe, ob du diesen Proxy bewusst eingerichtet hast, da Proxys Datenverkehr abfangen können.",
+                    "Warning: System HTTP proxy ($httpProxy) is active! Verify you configured this intentionally, as proxies can intercept traffic."
+                )
             )
         } else {
             score += 10
@@ -135,7 +148,10 @@ class NetworkAnonymityInspector(private val context: Context) {
 
         if (macRandomizationSupported) {
             recommendations.add(
-                "MAC-Anonymität: Android ${Build.VERSION.RELEASE} unterstützt native WLAN-MAC-Randomisierung (zufällige MAC pro WLAN in den WLAN-Einstellungen prüfen)."
+                trNonCompose(
+                    "MAC-Anonymität: Android ${Build.VERSION.RELEASE} unterstützt native WLAN-MAC-Randomisierung (zufällige MAC pro WLAN in den WLAN-Einstellungen prüfen).",
+                    "MAC privacy: Android ${Build.VERSION.RELEASE} supports native Wi-Fi MAC randomization (verify per-network randomized MAC in Wi-Fi settings)."
+                )
             )
         }
 
@@ -173,10 +189,22 @@ class NetworkAnonymityInspector(private val context: Context) {
                 val ip = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readLine()?.trim() }
                 PublicIpCheckResult(publicIp = ip)
             } else {
-                PublicIpCheckResult(publicIp = null, errorMessage = "Server antwortete mit HTTP ${conn.responseCode}")
+                PublicIpCheckResult(
+                    publicIp = null,
+                    errorMessage = trNonCompose(
+                        "Server antwortete mit HTTP ${conn.responseCode}",
+                        "Server responded with HTTP ${conn.responseCode}"
+                    )
+                )
             }
         } catch (e: Exception) {
-            PublicIpCheckResult(publicIp = null, errorMessage = "Konnte öffentliche IP nicht abrufen (Offline oder blockiert).")
+            PublicIpCheckResult(
+                publicIp = null,
+                errorMessage = trNonCompose(
+                    "Konnte öffentliche IP nicht abrufen (Offline oder blockiert).",
+                    "Could not fetch public IP (offline or blocked)."
+                )
+            )
         } finally {
             conn?.disconnect()
         }

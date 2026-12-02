@@ -20,6 +20,7 @@ import android.system.OsConstants
 import com.officialmelock.sunglasses.MainActivity
 import com.officialmelock.sunglasses.R
 import com.officialmelock.sunglasses.SunglassesApplication
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -173,7 +174,7 @@ class SunglassesAdBlockVpnService : VpnService() {
         }
 
         val builder = Builder()
-            .setSession("Sunglasses Werbeschild")
+            .setSession(trNonCompose("Sunglasses Werbeschild", "Sunglasses Ad Shield"))
             .setMtu(16384)
             // IPv4 virtual DNS-only split tunnel
             .addAddress(VPN_IPV4_ADDRESS, 32)
@@ -385,10 +386,13 @@ class SunglassesAdBlockVpnService : VpnService() {
             val manager = getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "App-übergreifender Werbeblocker",
+                trNonCompose("App-übergreifender Werbeblocker", "System-Wide Ad Blocker"),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Zeigt an, wenn der lokale DNS-Werbeblocker im Hintergrund aktiv ist."
+                description = trNonCompose(
+                    "Zeigt an, wenn der lokale DNS-Werbeblocker im Hintergrund aktiv ist.",
+                    "Indicates when the local DNS ad blocker is active in the background."
+                )
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
@@ -417,13 +421,19 @@ class SunglassesAdBlockVpnService : VpnService() {
         }
 
         val text = if (lockdownEnabled) {
-            "Achtung: 'Verbindungen ohne VPN blockieren' in Android-VPN-Optionen ausschalten!"
+            trNonCompose(
+                "Achtung: 'Verbindungen ohne VPN blockieren' in Android-VPN-Optionen ausschalten!",
+                "Warning: Turn OFF 'Block connections without VPN' in Android VPN settings!"
+            )
         } else {
-            "App-übergreifender Werbe- & Tracker-Filter läuft lokal (IPv4 + IPv6)."
+            trNonCompose(
+                "App-übergreifender Werbe- & Tracker-Filter läuft lokal (IPv4 + IPv6).",
+                "System-wide ad & tracker filter running locally (IPv4 + IPv6)."
+            )
         }
 
         return builder
-            .setContentTitle("Netzwerkschutz aktiv")
+            .setContentTitle(trNonCompose("Netzwerkschutz aktiv", "Network Shield Active"))
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentIntent(openIntent)
@@ -431,7 +441,7 @@ class SunglassesAdBlockVpnService : VpnService() {
             .addAction(
                 Notification.Action.Builder(
                     null,
-                    "Stoppen",
+                    trNonCompose("Stoppen", "Stop"),
                     stopIntent
                 ).build()
             )

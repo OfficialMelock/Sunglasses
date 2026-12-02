@@ -64,6 +64,10 @@ import androidx.compose.ui.unit.dp
 import com.officialmelock.sunglasses.browser.UrlSecurityPolicy
 import com.officialmelock.sunglasses.data.Bookmark
 import com.officialmelock.sunglasses.data.BookmarkRepository
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.tr
+import com.officialmelock.sunglasses.i18n.trFolder
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ObsidianBackground
 import com.officialmelock.sunglasses.ui.theme.ObsidianBorder
@@ -144,13 +148,16 @@ fun BookmarksScreen(
             ) {
                 Column {
                     Text(
-                        text = "Gespeicherte Links",
+                        text = tr("Gespeicherte Links", "Saved Links"),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${bookmarks.size} verschlüsselte Links · ${baseCategories.size} Kategorien",
+                        text = tr(
+                            "${bookmarks.size} verschlüsselte Links · ${baseCategories.size} Kategorien",
+                            "${bookmarks.size} encrypted links · ${baseCategories.size} categories"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = CyberCyan
                     )
@@ -170,7 +177,7 @@ fun BookmarksScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.CreateNewFolder,
-                            contentDescription = "Neue Kategorie erstellen",
+                            contentDescription = tr("Neue Kategorie erstellen", "Create new category"),
                             tint = ShieldEmerald,
                             modifier = Modifier.size(20.dp)
                         )
@@ -186,7 +193,7 @@ fun BookmarksScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "Link manuell hinzufügen",
+                            contentDescription = tr("Link manuell hinzufügen", "Add link manually"),
                             tint = CyberCyan
                         )
                     }
@@ -201,7 +208,7 @@ fun BookmarksScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.FlashOn,
-                            contentDescription = "Sofort-Wechsel",
+                            contentDescription = tr("Sofort-Wechsel", "Instant Quick-Switch"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -215,7 +222,12 @@ fun BookmarksScreen(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             singleLine = true,
-            placeholder = { Text("Links oder Kategorien durchsuchen...", color = TextMuted) },
+            placeholder = {
+                Text(
+                    tr("Links oder Kategorien durchsuchen...", "Search links or categories..."),
+                    color = TextMuted
+                )
+            },
             leadingIcon = {
                 Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary)
             },
@@ -233,7 +245,7 @@ fun BookmarksScreen(
             )
         )
 
-        // Category Filter Chips + "+ Kategorie"
+        // Category Filter Chips + "+ Kategorie / Category"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -246,6 +258,7 @@ fun BookmarksScreen(
                 val count = if (folder == "Alle") bookmarks.size else bookmarks.count { it.folder == folder }
                 val isCustom = folder != "Alle" && folder !in BookmarkRepository.DEFAULT_FOLDERS
                 val isSelected = effectiveSelectedFolder == folder
+                val displayLabel = trFolder(folder)
                 FilterChip(
                     selected = isSelected,
                     onClick = { selectedFolder = folder },
@@ -260,7 +273,7 @@ fun BookmarksScreen(
                         {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Kategorie entfernen",
+                                contentDescription = tr("Kategorie entfernen", "Remove category"),
                                 modifier = Modifier
                                     .size(15.dp)
                                     .clickable { categoryToDelete = folder }
@@ -270,7 +283,7 @@ fun BookmarksScreen(
                         null
                     },
                     label = {
-                        Text(if (count > 0 && folder != "Alle") "$folder ($count)" else folder)
+                        Text(if (count > 0 && folder != "Alle") "$displayLabel ($count)" else displayLabel)
                     },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
@@ -294,7 +307,7 @@ fun BookmarksScreen(
                         modifier = Modifier.size(15.dp)
                     )
                 },
-                label = { Text("+ Kategorie") },
+                label = { Text(tr("+ Kategorie", "+ Category")) },
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = ObsidianCard,
                     labelColor = ShieldEmerald,
@@ -306,6 +319,7 @@ fun BookmarksScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         if (filteredBookmarks.isEmpty()) {
+            val activeFolderDisplay = trFolder(effectiveSelectedFolder)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -323,16 +337,19 @@ fun BookmarksScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = if (bookmarks.isEmpty()) {
-                            "Noch keine Links gespeichert"
+                            tr("Noch keine Links gespeichert", "No saved links yet")
                         } else {
-                            "Keine Links in '$effectiveSelectedFolder'"
+                            tr("Keine Links in '$activeFolderDisplay'", "No links in '$activeFolderDisplay'")
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Tippe im Browser auf das Lesezeichen-Symbol, wähle eine Kategorie aus oder lege hier eigene Kategorien & Links an.",
+                        text = tr(
+                            "Tippe im Browser auf das Lesezeichen-Symbol, wähle eine Kategorie aus oder lege hier eigene Kategorien & Links an.",
+                            "Tap the bookmark icon in the browser, pick a category, or create custom categories & links here."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -355,7 +372,7 @@ fun BookmarksScreen(
                             } else {
                                 bookmarkRepository.removeById(item.id)
                             }
-                            onShowMessage("Link gelöscht.")
+                            onShowMessage(trNonCompose("Link gelöscht.", "Link deleted."))
                         }
                     )
                 }
@@ -366,7 +383,7 @@ fun BookmarksScreen(
 
     if (showAddDialog) {
         BookmarkEditorDialog(
-            dialogTitle = "Neuen Link speichern",
+            dialogTitle = tr("Neuen Link speichern", "Save New Link"),
             initialTitle = "",
             initialUrl = "",
             initialCategory = if (effectiveSelectedFolder == "Alle") {
@@ -398,14 +415,15 @@ fun BookmarksScreen(
                     )
                 }
                 showAddDialog = false
-                onShowMessage("Link in '$category' gespeichert.")
+                val catLabel = AppI18n.displayFolder(category)
+                onShowMessage(trNonCompose("Link in '$catLabel' gespeichert.", "Link saved to '$catLabel'."))
             }
         )
     }
 
     editingBookmark?.let { target ->
         BookmarkEditorDialog(
-            dialogTitle = "Link & Kategorie bearbeiten",
+            dialogTitle = tr("Link & Kategorie bearbeiten", "Edit Link & Category"),
             initialTitle = target.title,
             initialUrl = target.url,
             initialCategory = target.folder,
@@ -433,7 +451,8 @@ fun BookmarksScreen(
                     )
                 }
                 editingBookmark = null
-                onShowMessage("Link aktualisiert ('$newCategory').")
+                val catLabel = AppI18n.displayFolder(newCategory)
+                onShowMessage(trNonCompose("Link aktualisiert ('$catLabel').", "Link updated ('$catLabel')."))
             }
         )
     }
@@ -444,16 +463,16 @@ fun BookmarksScreen(
             onCreate = { name ->
                 val clean = name.trim().take(32)
                 showCreateCategoryDialog = false
-                if (clean.isNotEmpty() && !clean.equals("Alle", ignoreCase = true)) {
+                if (clean.isNotEmpty() && !clean.equals("Alle", ignoreCase = true) && !clean.equals("All", ignoreCase = true)) {
                     if (isDecoyMode) {
                         if (clean !in decoyCategories) decoyCategories = decoyCategories + clean
                         selectedFolder = clean
-                        onShowMessage("Kategorie '$clean' erstellt.")
+                        onShowMessage(trNonCompose("Kategorie '$clean' erstellt.", "Category '$clean' created."))
                     } else {
                         val created = bookmarkRepository.createCategory(clean)
                         if (created != null) {
                             selectedFolder = created
-                            onShowMessage("Kategorie '$created' erstellt.")
+                            onShowMessage(trNonCompose("Kategorie '$created' erstellt.", "Category '$created' created."))
                         }
                     }
                 }
@@ -462,13 +481,23 @@ fun BookmarksScreen(
     }
 
     categoryToDelete?.let { catName ->
+        val defaultFolderLabel = trFolder(BookmarkRepository.DEFAULT_FOLDER)
         AlertDialog(
             onDismissRequest = { categoryToDelete = null },
             containerColor = ObsidianSurface,
-            title = { Text("Kategorie '$catName' entfernen?", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    tr("Kategorie '$catName' entfernen?", "Remove category '$catName'?"),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Text(
-                    "Die Kategorie wird entfernt. Alle darin enthaltenen Links bleiben sicher erhalten und werden in 'Allgemein' einsortiert.",
+                    tr(
+                        "Die Kategorie wird entfernt. Alle darin enthaltenen Links bleiben sicher erhalten und werden in '$defaultFolderLabel' einsortiert.",
+                        "The category will be removed. All links inside remain safely preserved and will be moved to '$defaultFolderLabel'."
+                    ),
                     color = TextSecondary
                 )
             },
@@ -485,16 +514,16 @@ fun BookmarksScreen(
                         }
                         selectedFolder = "Alle"
                         categoryToDelete = null
-                        onShowMessage("Kategorie '$catName' entfernt.")
+                        onShowMessage(trNonCompose("Kategorie '$catName' entfernt.", "Category '$catName' removed."))
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PanicCrimson)
                 ) {
-                    Text("Entfernen", fontWeight = FontWeight.Bold)
+                    Text(tr("Entfernen", "Remove"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { categoryToDelete = null }) {
-                    Text("Abbrechen", color = TextSecondary)
+                    Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
                 }
             }
         )
@@ -553,7 +582,7 @@ private fun BookmarkCard(
             )
             Spacer(modifier = Modifier.height(5.dp))
             Text(
-                text = bookmark.folder,
+                text = trFolder(bookmark.folder),
                 style = MaterialTheme.typography.labelSmall,
                 color = CyberCyan,
                 fontWeight = FontWeight.Bold,
@@ -567,7 +596,7 @@ private fun BookmarkCard(
         IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
             Icon(
                 imageVector = Icons.Default.Edit,
-                contentDescription = "Link & Kategorie bearbeiten",
+                contentDescription = tr("Link & Kategorie bearbeiten", "Edit link & category"),
                 tint = CyberCyan,
                 modifier = Modifier.size(20.dp)
             )
@@ -576,7 +605,7 @@ private fun BookmarkCard(
         IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
-                contentDescription = "Link löschen",
+                contentDescription = tr("Link löschen", "Delete link"),
                 tint = PanicCrimson,
                 modifier = Modifier.size(20.dp)
             )
@@ -594,13 +623,26 @@ private fun CreateCategoryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
-        title = { Text("Neue Link-Kategorie erstellen", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                tr("Neue Link-Kategorie erstellen", "Create New Link Category"),
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(32) },
                 singleLine = true,
-                label = { Text("Kategoriename (z. B. Musik, Nachrichten, Shop)") },
+                label = {
+                    Text(
+                        tr(
+                            "Kategoriename (z. B. Musik, Nachrichten, Shop)",
+                            "Category Name (e.g. Music, News, Shopping)"
+                        )
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -613,12 +655,12 @@ private fun CreateCategoryDialog(
                     contentColor = Color(0xFF041B12)
                 )
             ) {
-                Text("Erstellen", fontWeight = FontWeight.Bold)
+                Text(tr("Erstellen", "Create"), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Abbrechen", color = TextSecondary)
+                Text(tr("Abbrechen", "Cancel"), color = TextSecondary)
             }
         }
     )

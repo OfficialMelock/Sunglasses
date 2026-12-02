@@ -5,6 +5,7 @@ package com.officialmelock.sunglasses.vault
 
 import android.webkit.CookieManager
 import com.officialmelock.sunglasses.browser.HardenedWebViewFactory
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.io.BufferedReader
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -51,28 +52,48 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
         onProgress: (VaultDownloadProgress) -> Unit
     ): Result<VaultItem> {
         if (!image.url.startsWith("https://", ignoreCase = true)) {
-            return Result.failure(IllegalArgumentException("Nur verschlüsselte HTTPS-Bilder sind erlaubt."))
+            return Result.failure(
+                IllegalArgumentException(
+                    trNonCompose("Nur verschlüsselte HTTPS-Bilder sind erlaubt.", "Only encrypted HTTPS images are allowed.")
+                )
+            )
         }
 
         return try {
-            onProgress(VaultDownloadProgress(0L, null, "Lade Bild sicher über HTTPS..."))
+            onProgress(VaultDownloadProgress(0L, null, trNonCompose("Lade Bild sicher über HTTPS...", "Downloading image securely over HTTPS...")))
             val conn = openSecureConnection(image.url, refererUrl)
             try {
                 val code = conn.responseCode
                 if (code !in 200..299) {
-                    return Result.failure(IllegalStateException("Bild konnte nicht geladen werden (HTTP $code)."))
+                    return Result.failure(
+                        IllegalStateException(
+                            trNonCompose("Bild konnte nicht geladen werden (HTTP $code).", "Failed to download image (HTTP $code).")
+                        )
+                    )
                 }
 
                 val contentType = (conn.contentType ?: "").lowercase(Locale.ROOT)
                 if (BLOCKED_CONTENT_TYPES.any { contentType.contains(it) }) {
                     return Result.failure(
-                        SecurityException("Blockiert: Server liefert keine Bilddatei ($contentType).")
+                        SecurityException(
+                            trNonCompose(
+                                "Blockiert: Server liefert keine Bilddatei ($contentType).",
+                                "Blocked: server did not return an image file ($contentType)."
+                            )
+                        )
                     )
                 }
 
                 val contentLength = conn.contentLengthLong.takeIf { it > 0L }
                 if (contentLength != null && contentLength > MAX_IMAGE_SIZE_BYTES) {
-                    return Result.failure(IllegalStateException("Bild überschreitet das Sicherheitslimit von 30 MB."))
+                    return Result.failure(
+                        IllegalStateException(
+                            trNonCompose(
+                                "Bild überschreitet das Sicherheitslimit von 30 MB.",
+                                "Image exceeds the 30 MB safety limit."
+                            )
+                        )
+                    )
                 }
 
                 val rawBytes = conn.inputStream.use { rawStream ->
@@ -89,7 +110,7 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
                             VaultDownloadProgress(
                                 downloadedBytes = total,
                                 totalBytes = contentLength,
-                                statusText = "Lade Bild in den Arbeitsspeicher..."
+                                statusText = trNonCompose("Lade Bild in den Arbeitsspeicher...", "Loading image into RAM...")
                             )
                         )
                     }
@@ -100,14 +121,19 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
                     VaultDownloadProgress(
                         downloadedBytes = rawBytes.size.toLong(),
                         totalBytes = rawBytes.size.toLong(),
-                        statusText = "Entferne EXIF-/GPS-Daten & neutralisiere Payloads..."
+                        statusText = trNonCompose("Entferne EXIF-/GPS-Daten & neutralisiere Payloads...", "Stripping EXIF/GPS metadata & sanitizing payloads...")
                     )
                 )
 
                 // Re-encode pixels in RAM: validates real image, removes 100% EXIF/GPS & strips any appended polyglot payload
                 val sanitizedBytes = ExifMetadataCleaner.stripAllMetadata(rawBytes)
                     ?: return Result.failure(
-                        SecurityException("Blockiert: Datei ist kein gültiges Bildformat.")
+                        SecurityException(
+                            trNonCompose(
+                                "Blockiert: Datei ist kein gültiges Bildformat.",
+                                "Blocked: file is not a valid image format."
+                            )
+                        )
                     )
 
                 vaultRepository.saveEncryptedStream(
@@ -141,7 +167,11 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
         onProgress: (VaultDownloadProgress) -> Unit
     ): Result<VaultItem> {
         if (!video.url.startsWith("https://", ignoreCase = true)) {
-            return Result.failure(IllegalArgumentException("Nur verschlüsselte HTTPS-Videostreams sind erlaubt."))
+            return Result.failure(
+                IllegalArgumentException(
+                    trNonCompose("Nur verschlüsselte HTTPS-Videostreams sind erlaubt.", "Only encrypted HTTPS video streams are allowed.")
+                )
+            )
         }
 
         return try {
@@ -161,24 +191,40 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
         refererUrl: String?,
         onProgress: (VaultDownloadProgress) -> Unit
     ): Result<VaultItem> {
-        onProgress(VaultDownloadProgress(0L, null, "Verbinde sicher über HTTPS..."))
+        onProgress(VaultDownloadProgress(0L, null, trNonCompose("Verbinde sicher über HTTPS...", "Connecting securely over HTTPS...")))
         val conn = openSecureConnection(video.url, refererUrl)
         return try {
             val code = conn.responseCode
             if (code !in 200..299) {
-                return Result.failure(IllegalStateException("Videostream konnte nicht geladen werden (HTTP $code)."))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose("Videostream konnte nicht geladen werden (HTTP $code).", "Failed to load video stream (HTTP $code).")
+                    )
+                )
             }
 
             val contentType = (conn.contentType ?: "").lowercase(Locale.ROOT)
             if (BLOCKED_CONTENT_TYPES.any { contentType.contains(it) }) {
                 return Result.failure(
-                    SecurityException("Blockiert: Server liefert keine Videodatei ($contentType).")
+                    SecurityException(
+                        trNonCompose(
+                            "Blockiert: Server liefert keine Videodatei ($contentType).",
+                            "Blocked: server did not return a video file ($contentType)."
+                        )
+                    )
                 )
             }
 
             val contentLength = conn.contentLengthLong.takeIf { it > 0L }
             if (contentLength != null && contentLength > MAX_VIDEO_SIZE_BYTES) {
-                return Result.failure(IllegalStateException("Video überschreitet das Sicherheitslimit von 512 MB."))
+                return Result.failure(
+                    IllegalStateException(
+                        trNonCompose(
+                            "Video überschreitet das Sicherheitslimit von 512 MB.",
+                            "Video exceeds the 512 MB safety limit."
+                        )
+                    )
+                )
             }
 
             val mime = when {
@@ -208,7 +254,7 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
                             VaultDownloadProgress(
                                 downloadedBytes = bytes,
                                 totalBytes = contentLength,
-                                statusText = "Lade & verschlüssele (AES-256-GCM)..."
+                                statusText = trNonCompose("Lade & verschlüssele (AES-256-GCM)...", "Downloading & encrypting (AES-256-GCM)...")
                             )
                         )
                     }
@@ -225,31 +271,53 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
         refererUrl: String?,
         onProgress: (VaultDownloadProgress) -> Unit
     ): Result<VaultItem> {
-        onProgress(VaultDownloadProgress(0L, null, "Analysiere HLS-Videostream..."))
+        onProgress(VaultDownloadProgress(0L, null, trNonCompose("Analysiere HLS-Videostream...", "Analyzing HLS video stream...")))
         val firstText = fetchText(video.url, refererUrl)
-            ?: return Result.failure(IllegalStateException("HLS-Playlist konnte nicht geladen werden."))
+            ?: return Result.failure(
+                IllegalStateException(trNonCompose("HLS-Playlist konnte nicht geladen werden.", "Failed to load HLS playlist."))
+            )
 
         var parsed = VaultVideoDetector.parseHlsPlaylist(video.url, firstText)
         if (parsed.isMasterPlaylist) {
             val variantUrl = parsed.bestVariantUrl
-                ?: return Result.failure(IllegalStateException("Keine abspielbare Video-Qualität im HLS-Stream gefunden."))
+                ?: return Result.failure(
+                    IllegalStateException(
+                        trNonCompose(
+                            "Keine abspielbare Video-Qualität im HLS-Stream gefunden.",
+                            "No playable video quality found in HLS stream."
+                        )
+                    )
+                )
             val variantText = fetchText(variantUrl, refererUrl)
-                ?: return Result.failure(IllegalStateException("HLS-Variante konnte nicht geladen werden."))
+                ?: return Result.failure(
+                    IllegalStateException(trNonCompose("HLS-Variante konnte nicht geladen werden.", "Failed to load HLS variant."))
+                )
             parsed = VaultVideoDetector.parseHlsPlaylist(variantUrl, variantText)
         }
 
         if (parsed.hasEncryptionKey) {
             return Result.failure(
-                UnsupportedOperationException("Dieser HLS-Stream ist DRM-/Key-geschützt und kann nicht direkt gespeichert werden.")
+                UnsupportedOperationException(
+                    trNonCompose(
+                        "Dieser HLS-Stream ist DRM-/Key-geschützt und kann nicht direkt gespeichert werden.",
+                        "This HLS stream is DRM/key-protected and cannot be saved directly."
+                    )
+                )
             )
         }
 
         val segments = parsed.segmentUrls
         if (segments.isEmpty()) {
-            return Result.failure(IllegalStateException("Keine Videosegmente in der HLS-Playlist gefunden."))
+            return Result.failure(
+                IllegalStateException(trNonCompose("Keine Videosegmente in der HLS-Playlist gefunden.", "No video segments found in HLS playlist."))
+            )
         }
         if (segments.size > MAX_HLS_SEGMENTS) {
-            return Result.failure(IllegalStateException("Stream ist zu lang (über $MAX_HLS_SEGMENTS Segmente)."))
+            return Result.failure(
+                IllegalStateException(
+                    trNonCompose("Stream ist zu lang (über $MAX_HLS_SEGMENTS Segmente).", "Stream is too long (over $MAX_HLS_SEGMENTS segments).")
+                )
+            )
         }
 
         val segmentCount = segments.size
@@ -264,13 +332,21 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
                     VaultDownloadProgress(
                         downloadedBytes = 0L,
                         totalBytes = null,
-                        statusText = "Verschlüssele Stream-Segment $currentNum / $segmentCount..."
+                        statusText = trNonCompose(
+                            "Verschlüssele Stream-Segment $currentNum / $segmentCount...",
+                            "Encrypting stream segment $currentNum / $segmentCount..."
+                        )
                     )
                 )
                 val conn = openSecureConnection(segUrl, refererUrl)
                 if (conn.responseCode !in 200..299) {
                     conn.disconnect()
-                    throw IllegalStateException("Segment $currentNum fehlgeschlagen (HTTP ${conn.responseCode})")
+                    throw IllegalStateException(
+                        trNonCompose(
+                            "Segment $currentNum fehlgeschlagen (HTTP ${conn.responseCode})",
+                            "Segment $currentNum failed (HTTP ${conn.responseCode})"
+                        )
+                    )
                 }
                 return DisconnectingInputStream(conn)
             }
@@ -298,7 +374,10 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
                         VaultDownloadProgress(
                             downloadedBytes = bytes,
                             totalBytes = null,
-                            statusText = "Verschlüssele HLS-Video (${bytes / (1024 * 1024)} MB)..."
+                            statusText = trNonCompose(
+                                "Verschlüssele HLS-Video (${bytes / (1024 * 1024)} MB)...",
+                                "Encrypting HLS video (${bytes / (1024 * 1024)} MB)..."
+                            )
                         )
                     )
                 }
@@ -373,7 +452,13 @@ class VaultMediaDownloader(private val vaultRepository: VaultRepository) {
         private fun checkLimit(added: Long) {
             count += added
             if (count > maxBytes) {
-                throw IllegalStateException("Sicherheitslimit von ${maxBytes / (1024 * 1024)} MB überschritten.")
+                val limitMb = maxBytes / (1024 * 1024)
+                throw IllegalStateException(
+                    trNonCompose(
+                        "Sicherheitslimit von $limitMb MB überschritten.",
+                        "Safety limit of $limitMb MB exceeded."
+                    )
+                )
             }
         }
 

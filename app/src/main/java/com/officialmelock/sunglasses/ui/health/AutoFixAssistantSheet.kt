@@ -45,6 +45,7 @@ import com.officialmelock.sunglasses.health.AutoFixStep
 import com.officialmelock.sunglasses.health.AutoFixStepType
 import com.officialmelock.sunglasses.health.CheckSeverity
 import com.officialmelock.sunglasses.health.RemediationAction
+import com.officialmelock.sunglasses.i18n.tr
 import com.officialmelock.sunglasses.ui.theme.AmberWarning
 import com.officialmelock.sunglasses.ui.theme.CyberCyan
 import com.officialmelock.sunglasses.ui.theme.ElectricBlue
@@ -105,16 +106,19 @@ fun AutoFixAssistantSheet(
                     )
                     Column {
                         Text(
-                            text = "Auto-Fix & Reparatur-Assistent",
+                            text = tr("Auto-Fix & Reparatur-Assistent", "Auto-Fix & Remediation Assistant"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (manualSteps.isEmpty()) {
-                                "Keine offenen System-Warnungen"
+                                tr("Keine offenen System-Warnungen", "No open system warnings")
                             } else {
-                                "${manualSteps.size} offene(r) Punkt(e) · Auto-Re-Scan aktiv"
+                                tr(
+                                    "${manualSteps.size} offene(r) Punkt(e) · Auto-Re-Scan aktiv",
+                                    "${manualSteps.size} open item(s) · Auto-Rescan active"
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (manualSteps.isEmpty()) ShieldEmerald else CyberCyan
@@ -147,7 +151,7 @@ fun AutoFixAssistantSheet(
                         color = CyberCyan
                     )
                     Text(
-                        text = "Prüfe reparierte Punkte per Re-Scan...",
+                        text = tr("Prüfe reparierte Punkte per Re-Scan...", "Verifying fixed items via rescan..."),
                         style = MaterialTheme.typography.labelMedium,
                         color = CyberCyan
                     )
@@ -186,9 +190,9 @@ fun AutoFixAssistantSheet(
                         )
                         Text(
                             text = if (autoHardeningDone) {
-                                "Sofort-Härtung & Spuren-Wipe abgeschlossen"
+                                tr("Sofort-Härtung & Spuren-Wipe abgeschlossen", "Instant hardening & trace wipe complete")
                             } else {
-                                "Schritt 1 · ${autoStep.title}"
+                                tr("Schritt 1 · ${autoStep.title}", "Step 1 · ${autoStep.title}")
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary,
@@ -235,21 +239,27 @@ fun AutoFixAssistantSheet(
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ShieldEmerald)
                         Text(
-                            text = "Alle offenen Probleme behoben!",
+                            text = tr("Alle offenen Probleme behoben!", "All Open Issues Resolved!"),
                             style = MaterialTheme.typography.titleMedium,
                             color = ShieldEmerald,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
-                        text = "Es sind keine kritischen Apps oder ungelösten System-Warnungen mehr offen.",
+                        text = tr(
+                            "Es sind keine kritischen Apps oder ungelösten System-Warnungen mehr offen.",
+                            "There are no critical apps or unresolved system warnings remaining."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextPrimary
                     )
                 }
             } else {
                 Text(
-                    text = "Geführte System- & App-Reparaturen (${manualSteps.size})",
+                    text = tr(
+                        "Geführte System- & App-Reparaturen (${manualSteps.size})",
+                        "Guided System & App Remediations (${manualSteps.size})"
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary,
                     fontWeight = FontWeight.Bold
@@ -272,7 +282,7 @@ fun AutoFixAssistantSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Schritt ${idx + 2} · ${step.title}",
+                            text = tr("Schritt ${idx + 2} · ${step.title}", "Step ${idx + 2} · ${step.title}"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
@@ -322,7 +332,7 @@ fun AutoFixAssistantSheet(
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.size(6.dp))
-                Text("Status jetzt neu prüfen (Re-Scan)")
+                Text(tr("Status jetzt neu prüfen (Re-Scan)", "Recheck Status Now (Rescan)"))
             }
         }
     }

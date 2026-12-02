@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import androidx.core.content.FileProvider
+import com.officialmelock.sunglasses.i18n.AppI18n
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import com.officialmelock.sunglasses.vault.VaultRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,10 +69,17 @@ class IntruderAlertStore(context: Context) {
             phoneNumber: String
         ): Result<Unit> {
             return try {
-                val dateText = SimpleDateFormat("dd.MM.yyyy 'um' HH:mm 'Uhr'", Locale.GERMANY)
-                    .format(Date(event.timestampMs))
-                val caption = "⚠️ Sunglasses Einbrecher-Alarm ($dateText): " +
-                    "${event.failedAttempts} fehlgeschlagene Entsperrversuche auf meinem Gerät!"
+                val dateText = if (AppI18n.isGerman()) {
+                    SimpleDateFormat("dd.MM.yyyy 'um' HH:mm 'Uhr'", Locale.GERMANY)
+                        .format(Date(event.timestampMs))
+                } else {
+                    SimpleDateFormat("yyyy-MM-dd 'at' HH:mm", Locale.US)
+                        .format(Date(event.timestampMs))
+                }
+                val caption = trNonCompose(
+                    "⚠️ Sunglasses Einbrecher-Alarm ($dateText): ${event.failedAttempts} fehlgeschlagene Entsperrversuche auf meinem Gerät!",
+                    "⚠️ Sunglasses Intruder Alert ($dateText): ${event.failedAttempts} failed unlock attempts on my device!"
+                )
 
                 val shareFile = event.vaultItemId?.let { id ->
                     vaultRepository.createSanitizedShareCopy(id).getOrNull()
@@ -111,7 +120,7 @@ class IntruderAlertStore(context: Context) {
                     else -> {
                         val chooser = Intent.createChooser(
                             buildWhatsAppIntent(null),
-                            "Einbrecher-Foto teilen"
+                            trNonCompose("Einbrecher-Foto teilen", "Share intruder photo")
                         ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                         context.startActivity(chooser)
                     }

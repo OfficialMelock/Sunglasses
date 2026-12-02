@@ -3,6 +3,7 @@
 
 package com.officialmelock.sunglasses.security
 
+import com.officialmelock.sunglasses.i18n.trNonCompose
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -59,17 +60,23 @@ object PasswordHasher {
 
     fun evaluateStrength(password: String): PasswordStrength {
         if (password.length < MIN_PASSWORD_LENGTH) {
-            return PasswordStrength(0, "Zu kurz (mind. $MIN_PASSWORD_LENGTH Zeichen)")
+            return PasswordStrength(
+                0,
+                trNonCompose(
+                    "Zu kurz (mind. $MIN_PASSWORD_LENGTH Zeichen)",
+                    "Too short (min. $MIN_PASSWORD_LENGTH chars)"
+                )
+            )
         }
         var score = 1
         if (password.length >= 8) score++
         if (password.any { it.isDigit() } && password.any { it.isLetter() }) score++
         if (password.any { it.isUpperCase() } && password.any { !it.isLetterOrDigit() }) score++
         val label = when (score) {
-            1 -> "Basis"
-            2 -> "Gut"
-            3 -> "Stark"
-            else -> "Sehr stark"
+            1 -> trNonCompose("Basis", "Basic")
+            2 -> trNonCompose("Gut", "Good")
+            3 -> trNonCompose("Stark", "Strong")
+            else -> trNonCompose("Sehr stark", "Very strong")
         }
         return PasswordStrength(score, label)
     }
