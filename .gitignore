@@ -1,0 +1,19 @@
+# Gradle & Android build outputs
+.gradle/
+.kotlin/
+.idea/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.iml
+
+# Keystores & secrets (NEVER commit!)
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.env
+.env*
+*.docx

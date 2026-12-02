@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 OfficialMelock. All rights reserved. -->
+<resources>
+    <style name="Theme.Sunglasses" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">#FF090D16</item>
+        <item name="android:navigationBarColor">#FF090D16</item>
+        <item name="android:windowBackground">#FF090D16</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
